@@ -1,0 +1,546 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0BF9BE42826F82CC5D8B1265 /* CoreMotion.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 46B8A2D17F73916C21BDDA0C /* CoreMotion.framework */; };
+		0CA5180E5FC28395FF9F9072 /* CoreMedia.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 03A7DCFABC21E74F48F64926 /* CoreMedia.framework */; };
+		17EFAC70DF78E82A6458BD35 /* UniformTypeIdentifiers.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 014C79E7D77D25FC06FDF679 /* UniformTypeIdentifiers.framework */; };
+		17FB353A87B06A262CA462A4 /* TriShotFilmFrameGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 261658038F224AA4FB617BB1 /* TriShotFilmFrameGenerator.swift */; };
+		18F31D743201399CF075A629 /* CoreLocation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 21ADCAA4D5FC8BEBCEB43BF4 /* CoreLocation.framework */; };
+		23EABDFDAEAF76C5217B90F6 /* FilmRollDevelopSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E01135882507309E0A43004A /* FilmRollDevelopSheet.swift */; };
+		2920C85E4C60383A41E844EC /* TriShotCaptureEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4563C6FE69B4CA85EE418D78 /* TriShotCaptureEngine.swift */; };
+		2ED579000059D9C1C4E6045E /* CustomLUTManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44CD7624A0E505E25D333235 /* CustomLUTManager.swift */; };
+		2EF92F118C71EF1268D6155A /* HorizonLevelService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66AED10BE592220286E7042D /* HorizonLevelService.swift */; };
+		36E15DFD7D0B817D679F94F0 /* PhotoPreviewSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A89F59DF9AC49A061D12FBB6 /* PhotoPreviewSheet.swift */; };
+		3E7EA3CE07B8E44572972F5C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9F5175D0C95AE7B673DDA1E3 /* Assets.xcassets */; };
+		40EA04309F5103FA3CEB9A01 /* FilmRollManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC548AD42A14D2574985A327 /* FilmRollManager.swift */; };
+		453EC6C2F5BE0452DA11CF79 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42A90B3D521DFDE6C2D0186D /* ContentView.swift */; };
+		48EDE8DE61FA15A869751273 /* TriShotRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A01D6732E0BFA0C00645862 /* TriShotRenderer.swift */; };
+		4D834B15766A8407488C70C7 /* Photos.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 02E1C5AE8B6F2991A8F154F9 /* Photos.framework */; };
+		4D9BD0223FF0DBE708B376A6 /* TriShotModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4A5CB630E08AD65FBA6D09D /* TriShotModels.swift */; };
+		5B230169DCF6445C249B4AB5 /* LocationMetadataService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 634DEC4B06D66EC42DC23B32 /* LocationMetadataService.swift */; };
+		753179DDC2CD32E78674EFD1 /* PhotoLibraryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CED585E58B63069135F03ECA /* PhotoLibraryService.swift */; };
+		77CB1F7F5292F09536B35AA8 /* MediaPlayer.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 42AA283D4164FE110AD22599 /* MediaPlayer.framework */; };
+		8696BDB4CA94F947304DB19D /* TriShotVideoRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = E78D13271D6AA8BA2736E071 /* TriShotVideoRecorder.swift */; };
+		886C812537386C8E16CB8D5A /* VolumeShutterController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD1BBF1A923AB13AE35F3B82 /* VolumeShutterController.swift */; };
+		90EB5A6C5BA90B9A8DC47459 /* CubeLUTParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5461D3F78CD79E9A70563F4F /* CubeLUTParser.swift */; };
+		90FB376F722E891241E2430E /* TriShotApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FED90D6252AA1B1A5A4155C5 /* TriShotApp.swift */; };
+		937DF02312F39212A297374B /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8C07C298499ED8D063FDD716 /* Metal.framework */; };
+		9FF6D6A3470EEFF6AE4BEA4A /* TriShotFrameSynchronizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 788D05480865ACE23C33BCE2 /* TriShotFrameSynchronizer.swift */; };
+		A0D04AA07484A3FB497B6018 /* TriShotMetalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CA759FA5D36464D1E1AB430 /* TriShotMetalView.swift */; };
+		A3EF35CFDEDB6A600C147E46 /* TriShotGIFExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2C8A30E9327F969861B047E /* TriShotGIFExporter.swift */; };
+		AD6CC07C717B1275E82A6A00 /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6DCCBD6FD8D96F57F638D28D /* CoreGraphics.framework */; };
+		AE7F6D9DB44DCAA96AAE2624 /* TriShotLivePhotoRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5354017A65839C35046CA825 /* TriShotLivePhotoRecorder.swift */; };
+		B128EF44EF7B04BED218FA76 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0C6AA56A868C6D6B08FFA587 /* UIKit.framework */; };
+		B1742E41352F0CC745ED2C70 /* TriShotViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEC69E073E4133BA06285637 /* TriShotViewModel.swift */; };
+		B19B9C5E11B597008974C842 /* DarkroomGallerySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 636EFC0CCAA0F14F8DA32A90 /* DarkroomGallerySheet.swift */; };
+		B9075E591348D906D07AEBBB /* TriShotShaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = 7260E6A93D1128BFF180D5E3 /* TriShotShaders.metal */; };
+		D06E0EE99E75A586722933B0 /* CoreVideo.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 60D241C177E8C1F953F4A086 /* CoreVideo.framework */; };
+		D3E7A2B333CA11A34F02F8CE /* HighQualitySequentialCapturer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B65FDDCC55F36268FE01B149 /* HighQualitySequentialCapturer.swift */; };
+		D5B9347235A3F4121F3527EF /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1865747BE80FDC81CD0E62B9 /* QuartzCore.framework */; };
+		D6EA01B5F92E0C96C7484BCB /* ImageIO.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1B72BBCF90BA9546F72AB98B /* ImageIO.framework */; };
+		ED8E91EB3304497B4305CD41 /* FilmRecipeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7E4B7D8FC017E3C4CD00929 /* FilmRecipeStore.swift */; };
+		F0E98327768AECA5016976D0 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A11EBE49A2CE716488498181 /* AVFoundation.framework */; };
+		F745E61D44821DDF8CE03A43 /* DarkroomArchiveStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21E581DA22156E26EA5C394D /* DarkroomArchiveStore.swift */; };
+		F769BDAD5B498F614F4DC487 /* MetalKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 875119A053C0D77E0B5641A9 /* MetalKit.framework */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		014C79E7D77D25FC06FDF679 /* UniformTypeIdentifiers.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UniformTypeIdentifiers.framework; path = System/Library/Frameworks/UniformTypeIdentifiers.framework; sourceTree = SDKROOT; };
+		02E1C5AE8B6F2991A8F154F9 /* Photos.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Photos.framework; path = System/Library/Frameworks/Photos.framework; sourceTree = SDKROOT; };
+		03A7DCFABC21E74F48F64926 /* CoreMedia.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMedia.framework; path = System/Library/Frameworks/CoreMedia.framework; sourceTree = SDKROOT; };
+		0C6AA56A868C6D6B08FFA587 /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
+		1865747BE80FDC81CD0E62B9 /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
+		1B72BBCF90BA9546F72AB98B /* ImageIO.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ImageIO.framework; path = System/Library/Frameworks/ImageIO.framework; sourceTree = SDKROOT; };
+		21ADCAA4D5FC8BEBCEB43BF4 /* CoreLocation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreLocation.framework; path = System/Library/Frameworks/CoreLocation.framework; sourceTree = SDKROOT; };
+		21E581DA22156E26EA5C394D /* DarkroomArchiveStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarkroomArchiveStore.swift; sourceTree = "<group>"; };
+		261658038F224AA4FB617BB1 /* TriShotFilmFrameGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TriShotFilmFrameGenerator.swift; sourceTree = "<group>"; };
+		2CA759FA5D36464D1E1AB430 /* TriShotMetalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TriShotMetalView.swift; sourceTree = "<group>"; };
+		42A90B3D521DFDE6C2D0186D /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		42AA283D4164FE110AD22599 /* MediaPlayer.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MediaPlayer.framework; path = System/Library/Frameworks/MediaPlayer.framework; sourceTree = SDKROOT; };
+		44CD7624A0E505E25D333235 /* CustomLUTManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomLUTManager.swift; sourceTree = "<group>"; };
+		4563C6FE69B4CA85EE418D78 /* TriShotCaptureEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TriShotCaptureEngine.swift; sourceTree = "<group>"; };
+		46B8A2D17F73916C21BDDA0C /* CoreMotion.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMotion.framework; path = System/Library/Frameworks/CoreMotion.framework; sourceTree = SDKROOT; };
+		5354017A65839C35046CA825 /* TriShotLivePhotoRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TriShotLivePhotoRecorder.swift; sourceTree = "<group>"; };
+		5461D3F78CD79E9A70563F4F /* CubeLUTParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CubeLUTParser.swift; sourceTree = "<group>"; };
+		60D241C177E8C1F953F4A086 /* CoreVideo.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreVideo.framework; path = System/Library/Frameworks/CoreVideo.framework; sourceTree = SDKROOT; };
+		634DEC4B06D66EC42DC23B32 /* LocationMetadataService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationMetadataService.swift; sourceTree = "<group>"; };
+		636EFC0CCAA0F14F8DA32A90 /* DarkroomGallerySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarkroomGallerySheet.swift; sourceTree = "<group>"; };
+		66AED10BE592220286E7042D /* HorizonLevelService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HorizonLevelService.swift; sourceTree = "<group>"; };
+		6A01D6732E0BFA0C00645862 /* TriShotRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TriShotRenderer.swift; sourceTree = "<group>"; };
+		6DCCBD6FD8D96F57F638D28D /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
+		7260E6A93D1128BFF180D5E3 /* TriShotShaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = TriShotShaders.metal; sourceTree = "<group>"; };
+		7447568B7FC1ADBC733D70E9 /* TriShot.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TriShot.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		788D05480865ACE23C33BCE2 /* TriShotFrameSynchronizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TriShotFrameSynchronizer.swift; sourceTree = "<group>"; };
+		875119A053C0D77E0B5641A9 /* MetalKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MetalKit.framework; path = System/Library/Frameworks/MetalKit.framework; sourceTree = SDKROOT; };
+		8C07C298499ED8D063FDD716 /* Metal.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT; };
+		9F5175D0C95AE7B673DDA1E3 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A11EBE49A2CE716488498181 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
+		A89F59DF9AC49A061D12FBB6 /* PhotoPreviewSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoPreviewSheet.swift; sourceTree = "<group>"; };
+		AD1BBF1A923AB13AE35F3B82 /* VolumeShutterController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeShutterController.swift; sourceTree = "<group>"; };
+		B65FDDCC55F36268FE01B149 /* HighQualitySequentialCapturer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HighQualitySequentialCapturer.swift; sourceTree = "<group>"; };
+		BC548AD42A14D2574985A327 /* FilmRollManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilmRollManager.swift; sourceTree = "<group>"; };
+		CED585E58B63069135F03ECA /* PhotoLibraryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoLibraryService.swift; sourceTree = "<group>"; };
+		D2C8A30E9327F969861B047E /* TriShotGIFExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TriShotGIFExporter.swift; sourceTree = "<group>"; };
+		D7E4B7D8FC017E3C4CD00929 /* FilmRecipeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilmRecipeStore.swift; sourceTree = "<group>"; };
+		DEC69E073E4133BA06285637 /* TriShotViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TriShotViewModel.swift; sourceTree = "<group>"; };
+		E01135882507309E0A43004A /* FilmRollDevelopSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilmRollDevelopSheet.swift; sourceTree = "<group>"; };
+		E4A5CB630E08AD65FBA6D09D /* TriShotModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TriShotModels.swift; sourceTree = "<group>"; };
+		E78D13271D6AA8BA2736E071 /* TriShotVideoRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TriShotVideoRecorder.swift; sourceTree = "<group>"; };
+		FED90D6252AA1B1A5A4155C5 /* TriShotApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TriShotApp.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		B28E583D608813459107CA24 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F0E98327768AECA5016976D0 /* AVFoundation.framework in Frameworks */,
+				0CA5180E5FC28395FF9F9072 /* CoreMedia.framework in Frameworks */,
+				D06E0EE99E75A586722933B0 /* CoreVideo.framework in Frameworks */,
+				937DF02312F39212A297374B /* Metal.framework in Frameworks */,
+				F769BDAD5B498F614F4DC487 /* MetalKit.framework in Frameworks */,
+				4D834B15766A8407488C70C7 /* Photos.framework in Frameworks */,
+				D5B9347235A3F4121F3527EF /* QuartzCore.framework in Frameworks */,
+				AD6CC07C717B1275E82A6A00 /* CoreGraphics.framework in Frameworks */,
+				D6EA01B5F92E0C96C7484BCB /* ImageIO.framework in Frameworks */,
+				77CB1F7F5292F09536B35AA8 /* MediaPlayer.framework in Frameworks */,
+				17EFAC70DF78E82A6458BD35 /* UniformTypeIdentifiers.framework in Frameworks */,
+				B128EF44EF7B04BED218FA76 /* UIKit.framework in Frameworks */,
+				0BF9BE42826F82CC5D8B1265 /* CoreMotion.framework in Frameworks */,
+				18F31D743201399CF075A629 /* CoreLocation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0B33D13C8DE572D2DE7BC2AB /* ViewModel */ = {
+			isa = PBXGroup;
+			children = (
+				DEC69E073E4133BA06285637 /* TriShotViewModel.swift */,
+			);
+			path = ViewModel;
+			sourceTree = "<group>";
+		};
+		1370D4BDC584197E6023DD29 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				5461D3F78CD79E9A70563F4F /* CubeLUTParser.swift */,
+				44CD7624A0E505E25D333235 /* CustomLUTManager.swift */,
+				21E581DA22156E26EA5C394D /* DarkroomArchiveStore.swift */,
+				D7E4B7D8FC017E3C4CD00929 /* FilmRecipeStore.swift */,
+				BC548AD42A14D2574985A327 /* FilmRollManager.swift */,
+				66AED10BE592220286E7042D /* HorizonLevelService.swift */,
+				634DEC4B06D66EC42DC23B32 /* LocationMetadataService.swift */,
+				CED585E58B63069135F03ECA /* PhotoLibraryService.swift */,
+				D2C8A30E9327F969861B047E /* TriShotGIFExporter.swift */,
+				AD1BBF1A923AB13AE35F3B82 /* VolumeShutterController.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		29FA3E328F875EA0A5C4A70F /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				42A90B3D521DFDE6C2D0186D /* ContentView.swift */,
+				636EFC0CCAA0F14F8DA32A90 /* DarkroomGallerySheet.swift */,
+				E01135882507309E0A43004A /* FilmRollDevelopSheet.swift */,
+				A89F59DF9AC49A061D12FBB6 /* PhotoPreviewSheet.swift */,
+				2CA759FA5D36464D1E1AB430 /* TriShotMetalView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		70597E7C1A187E474530D0FE /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				7447568B7FC1ADBC733D70E9 /* TriShot.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		7282F08097ACD318DC71794B /* Capture */ = {
+			isa = PBXGroup;
+			children = (
+				B65FDDCC55F36268FE01B149 /* HighQualitySequentialCapturer.swift */,
+				4563C6FE69B4CA85EE418D78 /* TriShotCaptureEngine.swift */,
+				788D05480865ACE23C33BCE2 /* TriShotFrameSynchronizer.swift */,
+				5354017A65839C35046CA825 /* TriShotLivePhotoRecorder.swift */,
+				E78D13271D6AA8BA2736E071 /* TriShotVideoRecorder.swift */,
+			);
+			path = Capture;
+			sourceTree = "<group>";
+		};
+		81258D69F7C77AA682012E49 = {
+			isa = PBXGroup;
+			children = (
+				A8FCB82DA07860494C34E6B7 /* Resources */,
+				A928BE02D40C75D049489F33 /* Sources */,
+				F76BE0AB29F015824092C7C9 /* Frameworks */,
+				70597E7C1A187E474530D0FE /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A8A795F92439AD18A9913800 /* Rendering */ = {
+			isa = PBXGroup;
+			children = (
+				261658038F224AA4FB617BB1 /* TriShotFilmFrameGenerator.swift */,
+				6A01D6732E0BFA0C00645862 /* TriShotRenderer.swift */,
+				7260E6A93D1128BFF180D5E3 /* TriShotShaders.metal */,
+			);
+			path = Rendering;
+			sourceTree = "<group>";
+		};
+		A8FCB82DA07860494C34E6B7 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				9F5175D0C95AE7B673DDA1E3 /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		A928BE02D40C75D049489F33 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				FED90D6252AA1B1A5A4155C5 /* TriShotApp.swift */,
+				7282F08097ACD318DC71794B /* Capture */,
+				A9A79B666025CE6BC6BF8C4A /* Models */,
+				A8A795F92439AD18A9913800 /* Rendering */,
+				1370D4BDC584197E6023DD29 /* Services */,
+				0B33D13C8DE572D2DE7BC2AB /* ViewModel */,
+				29FA3E328F875EA0A5C4A70F /* Views */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		A9A79B666025CE6BC6BF8C4A /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				E4A5CB630E08AD65FBA6D09D /* TriShotModels.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		F76BE0AB29F015824092C7C9 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				A11EBE49A2CE716488498181 /* AVFoundation.framework */,
+				6DCCBD6FD8D96F57F638D28D /* CoreGraphics.framework */,
+				21ADCAA4D5FC8BEBCEB43BF4 /* CoreLocation.framework */,
+				03A7DCFABC21E74F48F64926 /* CoreMedia.framework */,
+				46B8A2D17F73916C21BDDA0C /* CoreMotion.framework */,
+				60D241C177E8C1F953F4A086 /* CoreVideo.framework */,
+				1B72BBCF90BA9546F72AB98B /* ImageIO.framework */,
+				42AA283D4164FE110AD22599 /* MediaPlayer.framework */,
+				8C07C298499ED8D063FDD716 /* Metal.framework */,
+				875119A053C0D77E0B5641A9 /* MetalKit.framework */,
+				02E1C5AE8B6F2991A8F154F9 /* Photos.framework */,
+				1865747BE80FDC81CD0E62B9 /* QuartzCore.framework */,
+				0C6AA56A868C6D6B08FFA587 /* UIKit.framework */,
+				014C79E7D77D25FC06FDF679 /* UniformTypeIdentifiers.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		26D21016F44C4C88B0293C5F /* TriShot */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 363DD3152D25CD5F988C8B2E /* Build configuration list for PBXNativeTarget "TriShot" */;
+			buildPhases = (
+				C2A7CE01622FB84037146095 /* Sources */,
+				3BD8C110274B75B5ACF590A4 /* Resources */,
+				B28E583D608813459107CA24 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TriShot;
+			packageProductDependencies = (
+			);
+			productName = TriShot;
+			productReference = 7447568B7FC1ADBC733D70E9 /* TriShot.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		7F0F06AFB972BEA029B9DA32 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					26D21016F44C4C88B0293C5F = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = B723DCC18884FE80F33496EC /* Build configuration list for PBXProject "TriShot" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 81258D69F7C77AA682012E49;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 70597E7C1A187E474530D0FE /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				26D21016F44C4C88B0293C5F /* TriShot */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3BD8C110274B75B5ACF590A4 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3E7EA3CE07B8E44572972F5C /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		C2A7CE01622FB84037146095 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				453EC6C2F5BE0452DA11CF79 /* ContentView.swift in Sources */,
+				90EB5A6C5BA90B9A8DC47459 /* CubeLUTParser.swift in Sources */,
+				2ED579000059D9C1C4E6045E /* CustomLUTManager.swift in Sources */,
+				F745E61D44821DDF8CE03A43 /* DarkroomArchiveStore.swift in Sources */,
+				B19B9C5E11B597008974C842 /* DarkroomGallerySheet.swift in Sources */,
+				ED8E91EB3304497B4305CD41 /* FilmRecipeStore.swift in Sources */,
+				23EABDFDAEAF76C5217B90F6 /* FilmRollDevelopSheet.swift in Sources */,
+				40EA04309F5103FA3CEB9A01 /* FilmRollManager.swift in Sources */,
+				D3E7A2B333CA11A34F02F8CE /* HighQualitySequentialCapturer.swift in Sources */,
+				2EF92F118C71EF1268D6155A /* HorizonLevelService.swift in Sources */,
+				5B230169DCF6445C249B4AB5 /* LocationMetadataService.swift in Sources */,
+				753179DDC2CD32E78674EFD1 /* PhotoLibraryService.swift in Sources */,
+				36E15DFD7D0B817D679F94F0 /* PhotoPreviewSheet.swift in Sources */,
+				90FB376F722E891241E2430E /* TriShotApp.swift in Sources */,
+				2920C85E4C60383A41E844EC /* TriShotCaptureEngine.swift in Sources */,
+				17FB353A87B06A262CA462A4 /* TriShotFilmFrameGenerator.swift in Sources */,
+				9FF6D6A3470EEFF6AE4BEA4A /* TriShotFrameSynchronizer.swift in Sources */,
+				A3EF35CFDEDB6A600C147E46 /* TriShotGIFExporter.swift in Sources */,
+				AE7F6D9DB44DCAA96AAE2624 /* TriShotLivePhotoRecorder.swift in Sources */,
+				A0D04AA07484A3FB497B6018 /* TriShotMetalView.swift in Sources */,
+				4D9BD0223FF0DBE708B376A6 /* TriShotModels.swift in Sources */,
+				48EDE8DE61FA15A869751273 /* TriShotRenderer.swift in Sources */,
+				B9075E591348D906D07AEBBB /* TriShotShaders.metal in Sources */,
+				8696BDB4CA94F947304DB19D /* TriShotVideoRecorder.swift in Sources */,
+				B1742E41352F0CC745ED2C70 /* TriShotViewModel.swift in Sources */,
+				886C812537386C8E16CB8D5A /* VolumeShutterController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		65ABECFA9C7B20591F2B04FD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 9;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_BITCODE = NO;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 2.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		7F2AE8F45E80F3F548954F35 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Manual;
+				DEVELOPMENT_TEAM = "";
+				INFOPLIST_FILE = Resources/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.trishot.camera;
+				PRODUCT_NAME = TriShot;
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		D9310D305F7AB2BDABC51B74 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Manual;
+				DEVELOPMENT_TEAM = "";
+				INFOPLIST_FILE = Resources/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.trishot.camera;
+				PRODUCT_NAME = TriShot;
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		EB3A03355952860080ABF0B4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 9;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_BITCODE = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 2.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		363DD3152D25CD5F988C8B2E /* Build configuration list for PBXNativeTarget "TriShot" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D9310D305F7AB2BDABC51B74 /* Debug */,
+				7F2AE8F45E80F3F548954F35 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B723DCC18884FE80F33496EC /* Build configuration list for PBXProject "TriShot" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EB3A03355952860080ABF0B4 /* Debug */,
+				65ABECFA9C7B20591F2B04FD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 7F0F06AFB972BEA029B9DA32 /* Project object */;
+}
