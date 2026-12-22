@@ -481,6 +481,7 @@ private struct RollFrameLightboxView: View {
     @State private var fullImage: UIImage?
     @State private var jpegData: Data?
     @State private var showShare = false
+    @State private var zoomScale: CGFloat = 1.0
 
     private let filmAmber = Color(red: 0.88, green: 0.58, blue: 0.28)
 
@@ -535,21 +536,33 @@ private struct RollFrameLightboxView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 14)
 
-                Spacer(minLength: 4)
-
-                if let img = fullImage {
-                    Image(uiImage: img)
-                        .resizable()
-                        .scaledToFit()
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                ZStack(alignment: .topTrailing) {
+                    if let img = fullImage {
+                        ZoomablePhotoView(
+                            image: img,
+                            onZoomScaleChanged: { scale in
+                                zoomScale = scale
+                            }
+                        )
                         .shadow(color: .black.opacity(0.6), radius: 18, y: 8)
-                        .padding(.horizontal, 14)
-                } else {
-                    ProgressView()
-                        .tint(filmAmber)
-                }
+                    } else {
+                        ProgressView()
+                            .tint(filmAmber)
+                    }
 
-                Spacer(minLength: 4)
+                    if zoomScale > 1.04 {
+                        Text(String(format: "%.1f× · 双击复原", zoomScale))
+                            .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 4.5)
+                            .background(Color.black.opacity(0.65), in: Capsule())
+                            .padding(10)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                 Text("\(exposure.pixelWidth) × \(exposure.pixelHeight) · \(exposure.frameStyle.shortTitle)")
                     .font(.system(size: 11.5, weight: .medium, design: .monospaced))
@@ -558,6 +571,7 @@ private struct RollFrameLightboxView: View {
             }
         }
         .preferredColorScheme(.dark)
+        .interactiveDismissDisabled(zoomScale > 1.02)
         .onAppear {
             jpegData = rollManager.loadJPEGData(for: exposure)
             if let jpegData {

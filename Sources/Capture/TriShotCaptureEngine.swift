@@ -45,8 +45,8 @@ final class TriShotCaptureEngine: NSObject {
     private var isAudioCaptureDesired = false
 
     private var activeTier: CaptureTier = .singleCam
-    private var wantsDualFrontBack = false
-    private var isDualFrontBackConfigured = false
+    private var desiredSessionProfile: CaptureSessionProfile = .tripleRear
+    private var configuredSessionProfile: CaptureSessionProfile? = nil
     private var frontNeedsShaderMirror = false
     private var dualHasUltraWide = false
     private var dualHasTele = false
@@ -145,28 +145,29 @@ final class TriShotCaptureEngine: NSObject {
         }
     }
 
-    /// Hot-switches MultiCam between rear triple-camera capture and simultaneous rear+front capture.
-    /// `completion` receives `true` if requested mode succeeded natively, or `false` if dualFrontBack
-    /// fell back to single-cam on unsupported hardware.
-    func setDualFrontBackEnabled(_ enabled: Bool, completion: ((Bool) -> Void)? = nil) {
+    /// Hot-switches capture hardware between single rear, dual rear, dual front+back, and triple rear profiles.
+    /// `completion` receives `true` if the requested camera count/profile succeeded natively, or `false` if hardware forced a fallback.
+    func setSessionProfile(_ profile: CaptureSessionProfile, completion: ((Bool) -> Void)? = nil) {
         sessionQueue.async { [weak self] in
             guard let self else {
                 DispatchQueue.main.async { completion?(false) }
                 return
             }
-            self.wantsDualFrontBack = enabled
+            self.desiredSessionProfile = profile
 
+            #if targetEnvironment(simulator)
+            self.configuredSessionProfile = profile
+            self.publishSimulatorStatus(for: profile)
+            DispatchQueue.main.async { completion?(true) }
+            return
+            #else
             guard self.isConfigured else {
                 DispatchQueue.main.async { completion?(true) }
                 return
             }
 
-            // Already running the desired hardware configuration
-            if enabled && self.isDualFrontBackConfigured && self.activeTier == .dualFrontBack {
-                DispatchQueue.main.async { completion?(true) }
-                return
-            }
-            if !enabled && !self.isDualFrontBackConfigured {
+            // Already running the desired hardware profile
+            if self.configuredSessionProfile == profile {
                 DispatchQueue.main.async { completion?(true) }
                 return
             }
@@ -191,19 +192,8 @@ final class TriShotCaptureEngine: NSObject {
 
             self.teardownCurrentSessionLocked()
 
-            var nativeSuccess = true
-            if enabled {
-                if self.setupDualFrontBackSession() {
-                    self.isDualFrontBackConfigured = true
-                } else {
-                    nativeSuccess = false
-                    self.isDualFrontBackConfigured = true
-                    self.setupSingleCamSession()
-                }
-            } else {
-                self.isDualFrontBackConfigured = false
-                self.configureBestAvailableSession()
-            }
+            let nativeSuccess = self.configureSession(for: profile)
+            self.configuredSessionProfile = profile
 
             self.registerObservers()
             self.syncAudioPipelineIfNeeded()
@@ -228,6 +218,7 @@ final class TriShotCaptureEngine: NSObject {
             DispatchQueue.main.async {
                 completion?(nativeSuccess)
             }
+            #endif
         }
     }
 
@@ -262,6 +253,7 @@ final class TriShotCaptureEngine: NSObject {
         let snapshot = readSyncParameters()
         return synchronizer.captureSynchronizedFrames(
             tier: activeTier,
+            sessionProfile: configuredSessionProfile ?? desiredSessionProfile,
             dualHasUltraWide: dualHasUltraWide,
             dualHasTele: dualHasTele,
             teleFallbackActive: snapshot.fallbackActive,
@@ -278,6 +270,7 @@ final class TriShotCaptureEngine: NSObject {
         let snapshot = readSyncParameters()
         return synchronizer.captureSynchronizedBurst(
             tier: activeTier,
+            sessionProfile: configuredSessionProfile ?? desiredSessionProfile,
             dualHasUltraWide: dualHasUltraWide,
             dualHasTele: dualHasTele,
             teleFallbackActive: snapshot.fallbackActive,
@@ -290,7 +283,7 @@ final class TriShotCaptureEngine: NSObject {
 
     /// Temporarily pauses MultiCam, captures full-resolution photos sequentially across each physical
     /// lens using `.photo` + `.quality` prioritization, immediately resumes MultiCam preview, and
-    /// returns the 3 high-resolution images for unified Metal film compositing.
+    /// returns the high-resolution images for unified Metal film compositing.
     func captureHighQualityTriplet(
         progress: @escaping (HighQualityCaptureProgress) -> Void,
         completion: @escaping (Result<HighQualityTriplet, Error>) -> Void
@@ -326,6 +319,7 @@ final class TriShotCaptureEngine: NSObject {
             let teleLabel = "\(self.formatZoomLabel(self.nativeTeleZoom))长焦"
             let result = HighQualitySequentialCapturer.captureTriplet(
                 tier: self.activeTier,
+                sessionProfile: self.configuredSessionProfile ?? self.desiredSessionProfile,
                 dualHasUltraWide: self.dualHasUltraWide,
                 dualHasTele: self.dualHasTele,
                 nativeTeleZoom: self.nativeTeleZoom,
@@ -551,6 +545,14 @@ final class TriShotCaptureEngine: NSObject {
     // MARK: - Authorization & Lifecycle
 
     private func checkAuthorizationAndStart() {
+        #if targetEnvironment(simulator)
+        sessionQueue.async { [weak self] in
+            guard let self else { return }
+            self.configuredSessionProfile = self.desiredSessionProfile
+            self.publishSimulatorStatus(for: self.desiredSessionProfile)
+        }
+        return
+        #else
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
             sessionQueue.async { [weak self] in
@@ -576,20 +578,77 @@ final class TriShotCaptureEngine: NSObject {
                 $0.errorMessage = "未获得相机权限，请在系统设置中开启相机访问。"
             }
         }
+        #endif
     }
+
+    #if targetEnvironment(simulator)
+    private func publishSimulatorStatus(for profile: CaptureSessionProfile) {
+        switch profile {
+        case .singleRear:
+            activeTier = .singleCam
+            dualHasUltraWide = false
+            dualHasTele = false
+            updateStatus {
+                $0.tier = .singleCam
+                $0.dualHasUltraWide = false
+                $0.dualHasTele = false
+                $0.lensSummary = "1× · 24mm"
+                $0.focalStampText = "24mm"
+                $0.authorizationDenied = false
+                $0.isSessionRunning = false
+                $0.errorMessage = nil
+            }
+        case .dualRear:
+            activeTier = .dualCam
+            dualHasUltraWide = true
+            dualHasTele = false
+            updateStatus {
+                $0.tier = .dualCam
+                $0.dualHasUltraWide = true
+                $0.dualHasTele = false
+                $0.lensSummary = "0.5× · 1×"
+                $0.focalStampText = "24mm · 13mm"
+                $0.authorizationDenied = false
+                $0.isSessionRunning = false
+                $0.errorMessage = nil
+            }
+        case .dualFrontBack:
+            activeTier = .dualFrontBack
+            dualHasUltraWide = false
+            dualHasTele = true
+            updateStatus {
+                $0.tier = .dualFrontBack
+                $0.dualHasUltraWide = false
+                $0.dualHasTele = true
+                $0.lensSummary = "后置1× · 前置自拍"
+                $0.focalStampText = "24mm · FRONT"
+                $0.authorizationDenied = false
+                $0.isSessionRunning = false
+                $0.errorMessage = nil
+            }
+        case .tripleRear:
+            activeTier = .tripleCam
+            dualHasUltraWide = true
+            dualHasTele = true
+            updateStatus {
+                $0.tier = .tripleCam
+                $0.dualHasUltraWide = true
+                $0.dualHasTele = true
+                $0.lensSummary = "0.5× · 1× · 3×"
+                $0.focalStampText = "77mm · 24mm · 13mm"
+                $0.authorizationDenied = false
+                $0.isSessionRunning = false
+                $0.errorMessage = nil
+            }
+        }
+    }
+    #endif
 
     private func configureAndRunIfNeeded() {
         if !isConfigured {
             nativeTeleZoom = detectNativeTelephotoZoom()
-            if wantsDualFrontBack {
-                isDualFrontBackConfigured = true
-                if !setupDualFrontBackSession() {
-                    setupSingleCamSession()
-                }
-            } else {
-                isDualFrontBackConfigured = false
-                configureBestAvailableSession()
-            }
+            _ = configureSession(for: desiredSessionProfile)
+            configuredSessionProfile = desiredSessionProfile
             registerObservers()
             isConfigured = true
         }
@@ -683,7 +742,66 @@ final class TriShotCaptureEngine: NSObject {
         return (clamped * 10.0).rounded() / 10.0
     }
 
-    // MARK: - 3-Tier Session Configuration
+    // MARK: - Profile-Driven 1 / 2 / 3-Camera Session Configuration
+
+    @discardableResult
+    private func configureSession(for profile: CaptureSessionProfile) -> Bool {
+        switch profile {
+        case .singleRear:
+            setupSingleCamSession(profile: .singleRear)
+            return true
+        case .dualRear:
+            return configureDualRearSession()
+        case .dualFrontBack:
+            if setupDualFrontBackSession() {
+                return true
+            }
+            setupSingleCamSession(profile: .dualFrontBack)
+            return false
+        case .tripleRear:
+            configureBestAvailableSession()
+            return activeTier == .tripleCam
+        }
+    }
+
+    private func configureDualRearSession() -> Bool {
+        let discovery = AVCaptureDevice.DiscoverySession(
+            deviceTypes: [.builtInUltraWideCamera, .builtInWideAngleCamera, .builtInTelephotoCamera],
+            mediaType: .video,
+            position: .back
+        )
+
+        if AVCaptureMultiCamSession.isMultiCamSupported {
+            let deviceSets = discovery.supportedMultiCamDeviceSets
+
+            // Prefer Wide + UltraWide (available on all dual & triple-lens iPhones)
+            if let dualUWSet = deviceSets.first(where: { set in
+                set.contains(where: { $0.deviceType == .builtInWideAngleCamera }) &&
+                set.contains(where: { $0.deviceType == .builtInUltraWideCamera })
+            }),
+               let wide = dualUWSet.first(where: { $0.deviceType == .builtInWideAngleCamera }),
+               let ultra = dualUWSet.first(where: { $0.deviceType == .builtInUltraWideCamera }) {
+                if setupMultiCamSession(wide: wide, ultraWide: ultra, tele: nil, isDualRearProfile: true) {
+                    return true
+                }
+            }
+
+            // Fallback dual pair: Wide + Telephoto
+            if let dualTeleSet = deviceSets.first(where: { set in
+                set.contains(where: { $0.deviceType == .builtInWideAngleCamera }) &&
+                set.contains(where: { $0.deviceType == .builtInTelephotoCamera })
+            }),
+               let wide = dualTeleSet.first(where: { $0.deviceType == .builtInWideAngleCamera }),
+               let tele = dualTeleSet.first(where: { $0.deviceType == .builtInTelephotoCamera }) {
+                if setupMultiCamSession(wide: wide, ultraWide: nil, tele: tele, isDualRearProfile: true) {
+                    return true
+                }
+            }
+        }
+
+        setupSingleCamSession(profile: .dualRear)
+        return false
+    }
 
     private func configureBestAvailableSession() {
         let discovery = AVCaptureDevice.DiscoverySession(
@@ -735,7 +853,7 @@ final class TriShotCaptureEngine: NSObject {
         }
 
         // Tier 3: Single-cam fallback
-        setupSingleCamSession()
+        setupSingleCamSession(profile: .tripleRear)
     }
 
     /// Configures simultaneous Rear Wide + Front Selfie MultiCam session for `dualFrontBack` layout.
@@ -908,7 +1026,8 @@ final class TriShotCaptureEngine: NSObject {
     private func setupMultiCamSession(
         wide: AVCaptureDevice,
         ultraWide: AVCaptureDevice?,
-        tele: AVCaptureDevice?
+        tele: AVCaptureDevice?,
+        isDualRearProfile: Bool = false
     ) -> Bool {
         let multiSession = AVCaptureMultiCamSession()
         multiSession.automaticallyConfiguresApplicationAudioSession = false
@@ -1052,7 +1171,11 @@ final class TriShotCaptureEngine: NSObject {
         case .tripleCam:
             lensSummary = "0.5× · 1× · \(teleText)"
         case .dualCam:
-            lensSummary = dualHasUltraWide ? "0.5× · 1× · 3×裁切" : "1× · 1.5× · \(teleText)"
+            if isDualRearProfile {
+                lensSummary = dualHasUltraWide ? "0.5× · 1×" : "1× · \(teleText)"
+            } else {
+                lensSummary = dualHasUltraWide ? "0.5× · 1× · 3×裁切" : "1× · 1.5× · \(teleText)"
+            }
         case .dualFrontBack:
             lensSummary = "后置1× · 前置自拍"
         case .singleCam:
@@ -1065,7 +1188,8 @@ final class TriShotCaptureEngine: NSObject {
             tier: self.activeTier,
             dualHasUltraWide: self.dualHasUltraWide,
             dualHasTele: self.dualHasTele,
-            nativeTeleZoom: self.nativeTeleZoom
+            nativeTeleZoom: self.nativeTeleZoom,
+            layoutMode: isDualRearProfile ? .verticalDual : .verticalTri
         )
         let torchSupported = wide.hasTorch
         updateStatus {
@@ -1085,7 +1209,7 @@ final class TriShotCaptureEngine: NSObject {
         return true
     }
 
-    private func setupSingleCamSession() {
+    private func setupSingleCamSession(profile: CaptureSessionProfile = .tripleRear) {
         let fallbackSession = AVCaptureSession()
         fallbackSession.automaticallyConfiguresApplicationAudioSession = false
         fallbackSession.beginConfiguration()
@@ -1145,18 +1269,36 @@ final class TriShotCaptureEngine: NSObject {
         self.dualHasTele = false
         self.targetFPS = 30
 
+        let summary: String
+        let focalLayout: LayoutMode
+        switch profile {
+        case .singleRear:
+            summary = "1× · 24mm"
+            focalLayout = .singleFrame
+        case .dualRear:
+            summary = "1× · 2×裁切"
+            focalLayout = .verticalDual
+        case .dualFrontBack:
+            summary = "单摄1×回退"
+            focalLayout = .dualFrontBack
+        case .tripleRear:
+            summary = "1× · 2× · 4×"
+            focalLayout = .verticalTri
+        }
+
         let focalText = FocalLengthHelper.stampText(
             tier: .singleCam,
             dualHasUltraWide: false,
             dualHasTele: false,
-            nativeTeleZoom: 3.0
+            nativeTeleZoom: 3.0,
+            layoutMode: focalLayout
         )
         let torchSupported = wide.hasTorch
         updateStatus {
             $0.tier = .singleCam
             $0.dualHasUltraWide = false
             $0.dualHasTele = false
-            $0.lensSummary = "1× · 2× · 4×"
+            $0.lensSummary = summary
             $0.nativeTeleZoom = 3.0
             $0.focalStampText = focalText
             $0.currentFPS = 30
@@ -1882,6 +2024,7 @@ extension TriShotCaptureEngine: AVCaptureVideoDataOutputSampleBufferDelegate, AV
             let params = readSyncParameters()
             if let frameSet = synchronizer.latestPreviewFrames(
                 tier: activeTier,
+                sessionProfile: configuredSessionProfile ?? desiredSessionProfile,
                 dualHasUltraWide: dualHasUltraWide,
                 dualHasTele: dualHasTele,
                 teleFallbackActive: params.fallbackActive,

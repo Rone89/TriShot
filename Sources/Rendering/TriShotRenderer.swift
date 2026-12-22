@@ -1067,7 +1067,7 @@ final class TriShotRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
             frameStyle: frameStyle,
             layoutMode: layoutMode
         )
-        let baseMaxW = (layoutMode == .horizontalTri) ? max(maxWidth, 1080) : maxWidth
+        let baseMaxW = (layoutMode == .horizontalTri || layoutMode == .horizontalDual) ? max(maxWidth, 1080) : maxWidth
         let width = max(240, baseMaxW)
         let height = max(240, Int((Double(width) / Double(aspect)).rounded()))
         let targetSize = CGSize(width: width, height: height)

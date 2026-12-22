@@ -46,6 +46,7 @@ enum HighQualitySequentialCapturer {
     /// Must be called on the capture engine's serial `sessionQueue` AFTER MultiCam has been stopped.
     static func captureTriplet(
         tier: CaptureTier,
+        sessionProfile: CaptureSessionProfile = .tripleRear,
         dualHasUltraWide: Bool,
         dualHasTele: Bool,
         nativeTeleZoom: Float,
@@ -210,7 +211,7 @@ enum HighQualitySequentialCapturer {
                 let cb = (wideWB != nil && uRes.telemetry.whiteBalance != nil)
                     ? colorBalanceCalculator(wideWB!, uRes.telemetry.whiteBalance!)
                     : neutral
-                usedFallback = true
+                usedFallback = (sessionProfile != .dualRear)
                 teleSlot = HighQualitySlotImage(
                     cgImage: wideResult.cgImage,
                     zoomFactor: 3.0,
@@ -240,31 +241,53 @@ enum HighQualitySequentialCapturer {
                 let cb = (wideWB != nil && tRes.telemetry.whiteBalance != nil)
                     ? colorBalanceCalculator(wideWB!, tRes.telemetry.whiteBalance!)
                     : neutral
-                usedFallback = true
-                teleSlot = HighQualitySlotImage(
-                    cgImage: tRes.cgImage,
-                    zoomFactor: 1.0,
-                    exposureGain: gain,
-                    colorBalance: cb,
-                    iso: tRes.telemetry.iso,
-                    isCroppedFallback: false
-                )
-                wideSlot = HighQualitySlotImage(
-                    cgImage: wideResult.cgImage,
-                    zoomFactor: 1.5,
-                    exposureGain: 1.0,
-                    colorBalance: neutral,
-                    iso: wideResult.telemetry.iso,
-                    isCroppedFallback: true
-                )
-                ultraSlot = HighQualitySlotImage(
-                    cgImage: wideResult.cgImage,
-                    zoomFactor: 1.0,
-                    exposureGain: 1.0,
-                    colorBalance: neutral,
-                    iso: wideResult.telemetry.iso,
-                    isCroppedFallback: true
-                )
+                if sessionProfile == .dualRear {
+                    let nativeTele = HighQualitySlotImage(
+                        cgImage: tRes.cgImage,
+                        zoomFactor: 1.0,
+                        exposureGain: gain,
+                        colorBalance: cb,
+                        iso: tRes.telemetry.iso,
+                        isCroppedFallback: false
+                    )
+                    let nativeWide = HighQualitySlotImage(
+                        cgImage: wideResult.cgImage,
+                        zoomFactor: 1.0,
+                        exposureGain: 1.0,
+                        colorBalance: neutral,
+                        iso: wideResult.telemetry.iso,
+                        isCroppedFallback: false
+                    )
+                    teleSlot = nativeTele
+                    wideSlot = nativeTele
+                    ultraSlot = nativeWide
+                } else {
+                    usedFallback = true
+                    teleSlot = HighQualitySlotImage(
+                        cgImage: tRes.cgImage,
+                        zoomFactor: 1.0,
+                        exposureGain: gain,
+                        colorBalance: cb,
+                        iso: tRes.telemetry.iso,
+                        isCroppedFallback: false
+                    )
+                    wideSlot = HighQualitySlotImage(
+                        cgImage: wideResult.cgImage,
+                        zoomFactor: 1.5,
+                        exposureGain: 1.0,
+                        colorBalance: neutral,
+                        iso: wideResult.telemetry.iso,
+                        isCroppedFallback: true
+                    )
+                    ultraSlot = HighQualitySlotImage(
+                        cgImage: wideResult.cgImage,
+                        zoomFactor: 1.0,
+                        exposureGain: 1.0,
+                        colorBalance: neutral,
+                        iso: wideResult.telemetry.iso,
+                        isCroppedFallback: true
+                    )
+                }
             } else {
                 usedFallback = true
                 teleSlot = HighQualitySlotImage(cgImage: wideResult.cgImage, zoomFactor: 4.0, exposureGain: 1.0, colorBalance: neutral, iso: wideResult.telemetry.iso, isCroppedFallback: true)
@@ -304,10 +327,24 @@ enum HighQualitySequentialCapturer {
             ultraSlot = wideSlot
 
         case .singleCam:
-            usedFallback = true
-            teleSlot = HighQualitySlotImage(cgImage: wideResult.cgImage, zoomFactor: 4.0, exposureGain: 1.0, colorBalance: neutral, iso: wideResult.telemetry.iso, isCroppedFallback: true)
-            wideSlot = HighQualitySlotImage(cgImage: wideResult.cgImage, zoomFactor: 2.0, exposureGain: 1.0, colorBalance: neutral, iso: wideResult.telemetry.iso, isCroppedFallback: true)
-            ultraSlot = HighQualitySlotImage(cgImage: wideResult.cgImage, zoomFactor: 1.0, exposureGain: 1.0, colorBalance: neutral, iso: wideResult.telemetry.iso, isCroppedFallback: true)
+            if sessionProfile == .singleRear {
+                let nativeWide = HighQualitySlotImage(
+                    cgImage: wideResult.cgImage,
+                    zoomFactor: 1.0,
+                    exposureGain: 1.0,
+                    colorBalance: neutral,
+                    iso: wideResult.telemetry.iso,
+                    isCroppedFallback: false
+                )
+                teleSlot = nativeWide
+                wideSlot = nativeWide
+                ultraSlot = nativeWide
+            } else {
+                usedFallback = true
+                teleSlot = HighQualitySlotImage(cgImage: wideResult.cgImage, zoomFactor: 4.0, exposureGain: 1.0, colorBalance: neutral, iso: wideResult.telemetry.iso, isCroppedFallback: true)
+                wideSlot = HighQualitySlotImage(cgImage: wideResult.cgImage, zoomFactor: 2.0, exposureGain: 1.0, colorBalance: neutral, iso: wideResult.telemetry.iso, isCroppedFallback: true)
+                ultraSlot = HighQualitySlotImage(cgImage: wideResult.cgImage, zoomFactor: 1.0, exposureGain: 1.0, colorBalance: neutral, iso: wideResult.telemetry.iso, isCroppedFallback: true)
+            }
         }
 
         return .success(

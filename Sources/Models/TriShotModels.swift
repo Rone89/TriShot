@@ -10,84 +10,255 @@ import simd
 enum CaptureTier: Equatable, Sendable {
     /// iPhone Pro: simultaneous UltraWide + Wide + Telephoto via AVCaptureMultiCamSession.
     case tripleCam
-    /// Dual-camera iPhone: 2 simultaneous back lenses + center UV crop for the missing focal length.
+    /// Dual-camera iPhone: 2 simultaneous back lenses.
     case dualCam
     /// Simultaneous Rear Wide + Front Selfie MultiCam session for `dualFrontBack` layout.
     case dualFrontBack
-    /// Fallback for single-cam or non-MultiCam devices: single Wide lens with 1x / 2x / 4x crops.
+    /// Single-lens capture session (either user-selected single mode or hardware fallback).
     case singleCam
 
     var displayBadge: String {
         switch self {
         case .tripleCam: return "三摄同步"
-        case .dualCam: return "双摄模式"
+        case .dualCam: return "双摄同步"
         case .dualFrontBack: return "前后同框"
         case .singleCam: return "单摄兜底"
         }
     }
+
+    func displayBadge(for shootingMode: CameraShootingMode) -> String {
+        switch (shootingMode, self) {
+        case (.single, .singleCam):
+            return "单摄模式"
+        case (.dual, .dualCam):
+            return "双摄同步"
+        case (.dual, .dualFrontBack):
+            return "前后双摄"
+        case (.dual, .singleCam):
+            return "单摄裁切"
+        case (.triple, .tripleCam):
+            return "三摄同步"
+        case (.triple, .dualCam):
+            return "双摄补位"
+        default:
+            return displayBadge
+        }
+    }
 }
 
-/// Four composition layouts supported identically across live preview, still capture,
-/// Live Photo, synchronized video, and lossless post-capture editing.
-enum LayoutMode: String, CaseIterable, Identifiable, Codable, Equatable, Hashable, Sendable {
-    /// Classic 1×3 vertical stacked three-lens film strip (default).
-    case verticalTri = "verticalTri"
-    /// 3×1 horizontal gallery triptych (wide landscape high-res export).
-    case horizontalTri = "horizontalTri"
-    /// Magazine cover split: top hero 1× frame + bottom side-by-side detail pair (~3:4).
-    case magazineSplit = "magazineSplit"
-    /// Simultaneous rear scenery + front selfie dual story frame.
-    case dualFrontBack = "dualFrontBack"
+/// User-selected camera shooting mode (configured inside Settings, never on the main viewfinder).
+enum CameraShootingMode: String, CaseIterable, Identifiable, Codable, Equatable, Hashable, Sendable {
+    /// Single rear camera shooting (1 lens, 1 full frame).
+    case single = "single"
+    /// Dual simultaneous camera shooting (2 lenses, 2 frames).
+    case dual = "dual"
+    /// Triple simultaneous camera shooting (3 lenses, 3 frames; gracefully degrades on dual/single hardware).
+    case triple = "triple"
 
     var id: String { rawValue }
 
+    var lensCount: Int {
+        switch self {
+        case .single: return 1
+        case .dual: return 2
+        case .triple: return 3
+        }
+    }
+
     var shortTitle: String {
         switch self {
-        case .verticalTri: return "竖排三格"
-        case .horizontalTri: return "横排三联"
-        case .magazineSplit: return "杂志排版"
-        case .dualFrontBack: return "前后同框"
+        case .single: return "单摄"
+        case .dual: return "双摄"
+        case .triple: return "三摄"
         }
     }
 
     var fullTitle: String {
         switch self {
-        case .verticalTri: return "经典竖排三格"
-        case .horizontalTri: return "横排三联画廊"
-        case .magazineSplit: return "一大两小杂志风"
-        case .dualFrontBack: return "前后镜头同框"
+        case .single: return "单摄像头拍摄"
+        case .dual: return "双摄像头同步"
+        case .triple: return "三摄像头同步"
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .single: return "单画幅 · 1×主摄"
+        case .dual: return "双画幅 · 2镜头同步"
+        case .triple: return "三画幅 · 3镜头同步"
         }
     }
 
     var systemIcon: String {
         switch self {
-        case .verticalTri: return "rectangle.grid.1x2"
-        case .horizontalTri: return "rectangle.split.3x1"
-        case .magazineSplit: return "rectangle.split.2x2"
-        case .dualFrontBack: return "arrow.triangle.2.circlepath.camera"
+        case .single: return "camera"
+        case .dual: return "rectangle.split.1x2"
+        case .triple: return "rectangle.grid.1x2"
         }
     }
 
-    /// Number of active photo windows in this layout (2 for front+back, 3 for tri-lens layouts).
+    /// Layout templates compatible with this camera shooting mode.
+    var availableLayouts: [LayoutMode] {
+        switch self {
+        case .single:
+            return [.singleFrame]
+        case .dual:
+            return [.verticalDual, .horizontalDual, .dualFrontBack]
+        case .triple:
+            return [.verticalTri, .horizontalTri, .magazineSplit]
+        }
+    }
+
+    var defaultLayout: LayoutMode {
+        switch self {
+        case .single: return .singleFrame
+        case .dual: return .verticalDual
+        case .triple: return .verticalTri
+        }
+    }
+
+    // MARK: - UserDefaults Persistence
+
+    private static let defaultsKey = "com.trishot.cameraShootingMode.v1"
+
+    static func loadSaved() -> CameraShootingMode {
+        if let raw = UserDefaults.standard.string(forKey: defaultsKey),
+           let mode = CameraShootingMode(rawValue: raw) {
+            return mode
+        }
+        return LayoutMode.loadSaved().cameraShootingMode
+    }
+
+    func save() {
+        UserDefaults.standard.set(rawValue, forKey: Self.defaultsKey)
+    }
+}
+
+/// Hardware session profile requested by the active `(CameraShootingMode, LayoutMode)`.
+enum CaptureSessionProfile: Equatable, Sendable {
+    /// Dedicated single rear Wide camera (`AVCaptureSession`).
+    case singleRear
+    /// Two simultaneous rear cameras (`AVCaptureMultiCamSession`: Wide + UltraWide, or Wide + Tele).
+    case dualRear
+    /// Simultaneous rear Wide + front Selfie (`AVCaptureMultiCamSession`).
+    case dualFrontBack
+    /// Three simultaneous rear cameras (`AVCaptureMultiCamSession`, auto-degrades if hardware lacks lenses).
+    case tripleRear
+}
+
+/// Composition layouts supported identically across live preview, still capture,
+/// Live Photo, synchronized video, and lossless post-capture editing.
+enum LayoutMode: String, CaseIterable, Identifiable, Codable, Equatable, Hashable, Sendable {
+    /// Single full-frame portrait photo (1-camera mode).
+    case singleFrame = "singleFrame"
+    /// 1×2 vertical stacked dual-lens film diptych (2-camera mode).
+    case verticalDual = "verticalDual"
+    /// 2×1 horizontal gallery diptych (2-camera mode).
+    case horizontalDual = "horizontalDual"
+    /// Simultaneous rear scenery + front selfie dual story frame (2-camera mode).
+    case dualFrontBack = "dualFrontBack"
+    /// Classic 1×3 vertical stacked three-lens film strip (3-camera default).
+    case verticalTri = "verticalTri"
+    /// 3×1 horizontal gallery triptych (3-camera wide landscape high-res export).
+    case horizontalTri = "horizontalTri"
+    /// Magazine cover split: top hero 1× frame + bottom side-by-side detail pair (~3:4, 3-camera mode).
+    case magazineSplit = "magazineSplit"
+
+    var id: String { rawValue }
+
+    var shortTitle: String {
+        switch self {
+        case .singleFrame: return "单画幅"
+        case .verticalDual: return "竖排双格"
+        case .horizontalDual: return "横排双联"
+        case .dualFrontBack: return "前后同框"
+        case .verticalTri: return "竖排三格"
+        case .horizontalTri: return "横排三联"
+        case .magazineSplit: return "杂志排版"
+        }
+    }
+
+    var fullTitle: String {
+        switch self {
+        case .singleFrame: return "经典单画幅"
+        case .verticalDual: return "经典竖排双格"
+        case .horizontalDual: return "横排双联画廊"
+        case .dualFrontBack: return "前后镜头同框"
+        case .verticalTri: return "经典竖排三格"
+        case .horizontalTri: return "横排三联画廊"
+        case .magazineSplit: return "一大两小杂志风"
+        }
+    }
+
+    var systemIcon: String {
+        switch self {
+        case .singleFrame: return "rectangle.portrait"
+        case .verticalDual: return "rectangle.split.1x2"
+        case .horizontalDual: return "rectangle.split.2x1"
+        case .dualFrontBack: return "arrow.triangle.2.circlepath.camera"
+        case .verticalTri: return "rectangle.grid.1x2"
+        case .horizontalTri: return "rectangle.split.3x1"
+        case .magazineSplit: return "rectangle.split.2x2"
+        }
+    }
+
+    /// Number of active photo windows in this layout (1 for single, 2 for dual, 3 for triple).
     var slotCount: Int {
-        self == .dualFrontBack ? 2 : 3
+        switch self {
+        case .singleFrame: return 1
+        case .verticalDual, .horizontalDual, .dualFrontBack: return 2
+        case .verticalTri, .horizontalTri, .magazineSplit: return 3
+        }
+    }
+
+    /// Corresponding camera count mode for this layout.
+    var cameraShootingMode: CameraShootingMode {
+        switch self {
+        case .singleFrame: return .single
+        case .verticalDual, .horizontalDual, .dualFrontBack: return .dual
+        case .verticalTri, .horizontalTri, .magazineSplit: return .triple
+        }
+    }
+
+    /// Hardware session profile required to capture this layout.
+    var sessionProfile: CaptureSessionProfile {
+        switch self {
+        case .singleFrame: return .singleRear
+        case .verticalDual, .horizontalDual: return .dualRear
+        case .dualFrontBack: return .dualFrontBack
+        case .verticalTri, .horizontalTri, .magazineSplit: return .tripleRear
+        }
     }
 
     var isDualFrontBack: Bool {
         self == .dualFrontBack
     }
 
-    /// Descriptive hint for the current slot order in the settings drawer.
+    var isTwoSlotRearDual: Bool {
+        self == .verticalDual || self == .horizontalDual
+    }
+
+    var supportsSlotReversal: Bool {
+        slotCount >= 2
+    }
+
+    /// Descriptive hint for the current slot order in the settings page.
     func orderSummary(reversed: Bool) -> String {
         switch self {
+        case .singleFrame:
+            return "主摄单画幅全屏取景"
+        case .verticalDual:
+            return reversed ? "上副摄 · 下主摄" : "上主摄 · 下副摄"
+        case .horizontalDual:
+            return reversed ? "左副摄 · 右主摄" : "左主摄 · 右副摄"
+        case .dualFrontBack:
+            return reversed ? "上前摄自拍 · 下后置风景" : "上后置风景 · 下前摄自拍"
         case .verticalTri:
             return reversed ? "上超广 · 中主摄 · 下长焦" : "上长焦 · 中主摄 · 下超广"
         case .horizontalTri:
             return reversed ? "左超广 · 中主摄 · 右长焦" : "左长焦 · 中主摄 · 右超广"
         case .magazineSplit:
             return reversed ? "上主摄 · 左长焦 · 右超广" : "上主摄 · 左超广 · 右长焦"
-        case .dualFrontBack:
-            return reversed ? "上前摄自拍 · 下后置风景" : "上后置风景 · 下前摄自拍"
         }
     }
 
@@ -246,6 +417,10 @@ enum FocalLengthHelper {
         layoutMode: LayoutMode = .verticalTri,
         reversedSlotOrder: Bool = false
     ) -> String {
+        if layoutMode == .singleFrame {
+            return "24mm"
+        }
+
         if layoutMode == .dualFrontBack {
             if tier == .dualFrontBack {
                 return reversedSlotOrder ? "FRONT · 24mm" : "24mm · FRONT"
@@ -254,6 +429,25 @@ enum FocalLengthHelper {
         }
 
         let teleMM = equivalent35mm(forZoom: nativeTeleZoom)
+
+        if layoutMode.isTwoSlotRearDual {
+            let pair: [String]
+            switch tier {
+            case .dualCam, .tripleCam:
+                if dualHasUltraWide {
+                    pair = ["24mm", "13mm"]
+                } else if dualHasTele {
+                    pair = ["\(teleMM)mm", "24mm"]
+                } else {
+                    pair = ["48mm", "24mm"]
+                }
+            default:
+                pair = ["48mm", "24mm"]
+            }
+            let ordered = reversedSlotOrder ? Array(pair.reversed()) : pair
+            return ordered.joined(separator: " · ")
+        }
+
         let components: [String]
         switch tier {
         case .tripleCam:
@@ -584,6 +778,13 @@ enum LensSlot: Int, CaseIterable, Hashable, Sendable {
         reversedSlotOrder: Bool
     ) -> LensSlot {
         switch layoutMode {
+        case .singleFrame:
+            return .wide
+        case .verticalDual, .horizontalDual:
+            switch (index, reversedSlotOrder) {
+            case (0, false), (1, true): return .wide
+            default: return .ultraWide
+            }
         case .verticalTri, .horizontalTri:
             switch (index, reversedSlotOrder) {
             case (0, false), (2, true): return .tele
@@ -610,6 +811,14 @@ enum LensSlot: Int, CaseIterable, Hashable, Sendable {
         reversedSlotOrder: Bool
     ) -> Int? {
         switch layoutMode {
+        case .singleFrame:
+            return self == .wide ? 0 : nil
+        case .verticalDual, .horizontalDual:
+            switch self {
+            case .wide: return reversedSlotOrder ? 1 : 0
+            case .ultraWide: return reversedSlotOrder ? 0 : 1
+            case .tele: return nil
+            }
         case .verticalTri, .horizontalTri:
             switch (self, reversedSlotOrder) {
             case (.tele, false), (.ultraWide, true): return 0
@@ -633,6 +842,12 @@ enum LensSlot: Int, CaseIterable, Hashable, Sendable {
 
     static func visualSlotDisplayName(visualIndex: Int, layoutMode: LayoutMode = .verticalTri) -> String {
         switch layoutMode {
+        case .singleFrame:
+            return "单画幅"
+        case .verticalDual:
+            return visualIndex == 0 ? "上格" : "下格"
+        case .horizontalDual:
+            return visualIndex == 0 ? "左格" : "右格"
         case .verticalTri:
             switch visualIndex {
             case 0: return "上格"
@@ -831,12 +1046,17 @@ struct TriShotRenderSettings: Equatable, Sendable {
     private static let customLUTIDDefaultsKey = "com.trishot.activeCustomLUTID.v1"
 
     var captureMode: CaptureMode = CaptureMode.loadSaved()
+    var cameraShootingMode: CameraShootingMode = CameraShootingMode.loadSaved()
     var livePhotoEnabled: Bool = TriShotRenderSettings.loadSavedLivePhotoEnabled()
     var filmPreset: FilmPreset = FilmPreset.loadSaved()
     var customLUT: CustomLUTSelection? = nil
     var filterIntensity: Float = TriShotRenderSettings.loadSavedFilterIntensity()
     var exportSize: ExportSizeOption = ExportSizeOption.loadSaved()
-    var layoutMode: LayoutMode = LayoutMode.loadSaved()
+    var layoutMode: LayoutMode = {
+        let savedCamMode = CameraShootingMode.loadSaved()
+        let savedLayout = LayoutMode.loadSaved()
+        return savedCamMode.availableLayouts.contains(savedLayout) ? savedLayout : savedCamMode.defaultLayout
+    }()
     var frameStyle: FrameStyle = FrameStyle.loadSaved()
     var blackMistStrength: Float = TriShotRenderSettings.loadSavedBlackMistStrength()
     var lightLeakEnabled: Bool = TriShotRenderSettings.loadSavedLightLeakEnabled()
@@ -1262,6 +1482,7 @@ struct TriShotEditState: Equatable, Sendable {
     func toRenderSettings(source: EditableTriShotSource) -> TriShotRenderSettings {
         var s = TriShotRenderSettings()
         s.captureMode = source.captureMode
+        s.cameraShootingMode = layoutMode.cameraShootingMode
         s.filmPreset = filmPreset
         s.customLUT = customLUT
         s.filterIntensity = filterIntensity
@@ -1386,14 +1607,17 @@ enum TriShotLayoutSpec {
         }
     }
 
-    /// Reference typography scale factor so fonts, stroke widths, and glow radii remain visually harmonious across all 4 layouts.
+    /// Reference typography scale factor so fonts, stroke widths, and glow radii remain visually harmonious across all layouts.
     static func typographyScale(for option: ExportSizeOption, layoutMode: LayoutMode) -> CGFloat {
         let base = sizeScaleFactor(for: option)
         switch layoutMode {
+        case .singleFrame: return base * 1.00
+        case .verticalDual: return base * 1.00
+        case .horizontalDual: return base * 1.08
+        case .dualFrontBack: return base * 1.00
         case .verticalTri: return base
         case .horizontalTri: return base * 1.12
         case .magazineSplit: return base * 1.08
-        case .dualFrontBack: return base * 1.00
         }
     }
 
@@ -1405,15 +1629,201 @@ enum TriShotLayoutSpec {
         layoutMode: LayoutMode = .verticalTri
     ) -> LayoutGeometry {
         switch layoutMode {
+        case .singleFrame:
+            return singleFrameGeometry(option: option, frameStyle: frameStyle)
+        case .verticalDual:
+            return verticalDualGeometry(option: option, frameStyle: frameStyle)
+        case .horizontalDual:
+            return horizontalDualGeometry(option: option, frameStyle: frameStyle)
+        case .dualFrontBack:
+            return dualFrontBackGeometry(option: option, frameStyle: frameStyle)
         case .verticalTri:
             return verticalTriGeometry(option: option, frameStyle: frameStyle)
         case .horizontalTri:
             return horizontalTriGeometry(option: option, frameStyle: frameStyle)
         case .magazineSplit:
             return magazineSplitGeometry(option: option, frameStyle: frameStyle)
-        case .dualFrontBack:
-            return dualFrontBackGeometry(option: option, frameStyle: frameStyle)
         }
+    }
+
+    // MARK: - 0A. Single Full-Frame Portrait (~1800 × 2400 standard)
+
+    private static func singleFrameGeometry(option: ExportSizeOption, frameStyle: FrameStyle) -> LayoutGeometry {
+        let s = sizeScaleFactor(for: option)
+        func px(_ v: CGFloat) -> CGFloat { (v * s).rounded() }
+        func evenInt(_ v: CGFloat) -> Int {
+            let n = Int((v * s).rounded())
+            return n % 2 == 0 ? n : n + 1
+        }
+
+        let width: Int
+        let height: Int
+        let marginX: CGFloat
+        let topMargin: CGFloat
+        let winH: CGFloat
+
+        switch frameStyle {
+        case .classicFilm:
+            width = evenInt(1800)
+            height = evenInt(2400)
+            marginX = px(84)
+            topMargin = px(124)
+            winH = px(2084)
+        case .galleryWhite:
+            width = evenInt(1800)
+            height = evenInt(2400)
+            marginX = px(108)
+            topMargin = px(120)
+            winH = px(2004)
+        case .cinemaWide:
+            width = evenInt(1800)
+            height = evenInt(1560)
+            marginX = px(60)
+            topMargin = px(330)
+            winH = px(716)
+        case .polaroidStrip:
+            width = evenInt(1800)
+            height = evenInt(2360)
+            marginX = px(96)
+            topMargin = px(96)
+            winH = px(1856)
+        case .minimalSplit:
+            width = evenInt(1800)
+            height = evenInt(2400)
+            marginX = 0
+            topMargin = 0
+            winH = CGFloat(height)
+        }
+
+        let winW = CGFloat(width) - 2.0 * marginX
+        let rect = CGRect(x: marginX, y: topMargin, width: winW, height: winH)
+        return LayoutGeometry(width: width, height: height, marginX: marginX, windows: [rect])
+    }
+
+    // MARK: - 0B. Vertical 1x2 Dual Diptych (~1800 × 2740 standard)
+
+    private static func verticalDualGeometry(option: ExportSizeOption, frameStyle: FrameStyle) -> LayoutGeometry {
+        let s = sizeScaleFactor(for: option)
+        func px(_ v: CGFloat) -> CGFloat { (v * s).rounded() }
+        func evenInt(_ v: CGFloat) -> Int {
+            let n = Int((v * s).rounded())
+            return n % 2 == 0 ? n : n + 1
+        }
+
+        let width: Int
+        let height: Int
+        let marginX: CGFloat
+        let topMargin: CGFloat
+        let gapY: CGFloat
+        let winH: CGFloat
+
+        switch frameStyle {
+        case .classicFilm:
+            width = evenInt(1800)
+            height = evenInt(2740)
+            marginX = px(72)
+            topMargin = px(124)
+            gapY = px(76)
+            winH = px(1160)
+        case .galleryWhite:
+            width = evenInt(1800)
+            height = evenInt(2760)
+            marginX = px(90)
+            topMargin = px(120)
+            gapY = px(84)
+            winH = px(1140)
+        case .cinemaWide:
+            width = evenInt(1800)
+            height = evenInt(2400)
+            marginX = px(54)
+            topMargin = px(300)
+            gapY = px(108)
+            winH = px(720)
+        case .polaroidStrip:
+            width = evenInt(1800)
+            height = evenInt(2920)
+            marginX = px(81)
+            topMargin = px(84)
+            gapY = px(60)
+            winH = px(1140)
+        case .minimalSplit:
+            width = evenInt(1800)
+            height = evenInt(2660)
+            marginX = 0
+            topMargin = 0
+            gapY = px(20)
+            winH = ((CGFloat(height) - gapY) / 2.0).rounded()
+        }
+
+        let winW = CGFloat(width) - 2.0 * marginX
+        let topRect = CGRect(x: marginX, y: topMargin, width: winW, height: winH)
+        let botRect = CGRect(x: marginX, y: topMargin + winH + gapY, width: winW, height: winH)
+        return LayoutGeometry(width: width, height: height, marginX: marginX, windows: [topRect, botRect])
+    }
+
+    // MARK: - 0C. Horizontal 2x1 Dual Gallery Diptych (~2880 × 1920 standard)
+
+    private static func horizontalDualGeometry(option: ExportSizeOption, frameStyle: FrameStyle) -> LayoutGeometry {
+        let s = sizeScaleFactor(for: option)
+        func px(_ v: CGFloat) -> CGFloat { (v * s).rounded() }
+        func evenInt(_ v: CGFloat) -> Int {
+            let n = Int((v * s).rounded())
+            return n % 2 == 0 ? n : n + 1
+        }
+
+        let width: Int
+        let height: Int
+        let marginX: CGFloat
+        let gapX: CGFloat
+        let topMargin: CGFloat
+        let winH: CGFloat
+
+        switch frameStyle {
+        case .classicFilm:
+            width = evenInt(2880)
+            height = evenInt(1920)
+            marginX = px(96)
+            gapX = px(56)
+            topMargin = px(136)
+            winH = px(1560)
+        case .galleryWhite:
+            width = evenInt(2880)
+            height = evenInt(1980)
+            marginX = px(120)
+            gapX = px(64)
+            topMargin = px(120)
+            winH = px(1540)
+        case .cinemaWide:
+            width = evenInt(2880)
+            height = evenInt(1800)
+            marginX = px(72)
+            gapX = px(40)
+            topMargin = px(300)
+            winH = px(1060)
+        case .polaroidStrip:
+            width = evenInt(2880)
+            height = evenInt(2100)
+            marginX = px(96)
+            gapX = px(56)
+            topMargin = px(90)
+            winH = px(1540)
+        case .minimalSplit:
+            width = evenInt(2880)
+            height = evenInt(1800)
+            marginX = 0
+            gapX = px(20)
+            topMargin = 0
+            winH = CGFloat(height)
+        }
+
+        let winW = ((CGFloat(width) - 2.0 * marginX - gapX) / 2.0).rounded()
+        let totalInner = winW * 2.0 + gapX
+        let startX = ((CGFloat(width) - totalInner) / 2.0).rounded()
+
+        let rects = (0..<2).map { idx in
+            CGRect(x: startX + CGFloat(idx) * (winW + gapX), y: topMargin, width: winW, height: winH)
+        }
+        return LayoutGeometry(width: width, height: height, marginX: marginX, windows: rects)
     }
 
     // MARK: - 1. Vertical 1x3 Classic Tri-Strip
@@ -1683,7 +2093,7 @@ enum TriShotLayoutSpec {
         }
 
         let ratio = aspectRatio(for: .standard, frameStyle: frameStyle, layoutMode: layoutMode)
-        let baseWidth: CGFloat = (layoutMode == .horizontalTri) ? 1280.0 : 720.0
+        let baseWidth: CGFloat = (layoutMode == .horizontalTri || layoutMode == .horizontalDual) ? 1280.0 : 720.0
         let rawH = baseWidth / max(0.25, ratio)
         let alignedH = max(320, Int((rawH / 16.0).rounded()) * 16)
         return (Int(baseWidth), alignedH)

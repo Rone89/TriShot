@@ -359,9 +359,18 @@ enum TriShotFilmFrameGenerator {
         let topBarCenterY = contentMinY * 0.54
         let topFont = UIFont.monospacedSystemFont(ofSize: 18.0 * scale, weight: .medium)
         let subtleSilver = UIColor(red: 0.78, green: 0.75, blue: 0.70, alpha: 0.45)
-        let headerLabel = (layoutMode == .dualFrontBack)
-            ? "CINEMA DUAL  ·  REAR & FRONT"
-            : "2.35 : 1  ·  ANAMORPHIC TRI-SYNC"
+        let headerLabel: String = {
+            switch layoutMode {
+            case .singleFrame:
+                return "2.35 : 1  ·  ANAMORPHIC SINGLE"
+            case .verticalDual, .horizontalDual:
+                return "2.35 : 1  ·  ANAMORPHIC DUAL-SYNC"
+            case .dualFrontBack:
+                return "CINEMA DUAL  ·  REAR & FRONT"
+            case .verticalTri, .horizontalTri, .magazineSplit:
+                return "2.35 : 1  ·  ANAMORPHIC TRI-SYNC"
+            }
+        }()
         drawCenteredText(
             headerLabel,
             at: CGPoint(x: fullRect.midX, y: topBarCenterY),
@@ -565,7 +574,7 @@ enum TriShotFilmFrameGenerator {
         if let meta = footerMetaText {
             let bottomLeftWindow: CGRect = {
                 switch layoutMode {
-                case .horizontalTri:
+                case .horizontalTri, .horizontalDual:
                     return windows.first ?? fullRect
                 case .magazineSplit:
                     return windows.count >= 2 ? windows[1] : (windows.last ?? fullRect)
@@ -623,7 +632,7 @@ enum TriShotFilmFrameGenerator {
         scale: CGFloat
     ) {
         let contentMaxY = windows.map(\.maxY).max() ?? fullRect.height
-        let fontSize: CGFloat = (layoutMode == .horizontalTri ? 46.0 : 42.0) * scale
+        let fontSize: CGFloat = ((layoutMode == .horizontalTri || layoutMode == .horizontalDual) ? 46.0 : 42.0) * scale
         let font = UIFont.systemFont(ofSize: fontSize, weight: .semibold)
 
         let warmYellow = UIColor(red: 1.00, green: 0.91, blue: 0.58, alpha: 0.97)
@@ -685,7 +694,8 @@ enum TriShotFilmFrameGenerator {
 
     private static func dateStampTargetWindow(windows: [CGRect], layoutMode: LayoutMode) -> CGRect? {
         switch layoutMode {
-        case .verticalTri, .horizontalTri, .magazineSplit, .dualFrontBack:
+        case .singleFrame, .verticalDual, .horizontalDual, .dualFrontBack,
+             .verticalTri, .horizontalTri, .magazineSplit:
             return windows.last
         }
     }
@@ -866,6 +876,42 @@ enum TriShotFilmFrameGenerator {
         let frameCodes = ["41A", "42A", "43A"]
 
         switch layoutMode {
+        case .singleFrame:
+            if let rect = windows.first {
+                drawText("▸ 01", at: CGPoint(x: leftEdgeX, y: rect.midY), angle: -.pi / 2, font: numFont, color: amberColor)
+                drawText(typography.primaryStamp, at: CGPoint(x: leftEdgeX, y: rect.minY + 260.0 * scale), angle: -.pi / 2, font: titleFont, color: amberColor)
+                drawText(typography.lowerStamp, at: CGPoint(x: leftEdgeX, y: rect.maxY - 240.0 * scale), angle: -.pi / 2, font: titleFont, color: amberDim)
+                drawText("01A", at: CGPoint(x: rightEdgeX, y: rect.midY), angle: .pi / 2, font: smallFont, color: amberDim)
+                drawText(typography.rightStamp, at: CGPoint(x: rightEdgeX, y: rect.minY + 250.0 * scale), angle: .pi / 2, font: smallFont, color: amberDim)
+            }
+
+        case .verticalDual:
+            let labels = ["01", "02"]
+            let codes = ["01A", "02A"]
+            for (idx, rect) in windows.prefix(2).enumerated() {
+                drawText("▸ \(labels[idx])", at: CGPoint(x: leftEdgeX, y: rect.midY), angle: -.pi / 2, font: numFont, color: amberColor)
+                drawText(idx == 0 ? typography.primaryStamp : typography.lowerStamp, at: CGPoint(x: leftEdgeX, y: rect.minY + 220.0 * scale), angle: -.pi / 2, font: titleFont, color: idx == 0 ? amberColor : amberDim)
+                drawText(codes[idx], at: CGPoint(x: rightEdgeX, y: rect.midY), angle: .pi / 2, font: smallFont, color: amberDim)
+                if idx == 0 {
+                    drawText(typography.rightStamp, at: CGPoint(x: rightEdgeX, y: rect.minY + 220.0 * scale), angle: .pi / 2, font: smallFont, color: amberDim)
+                }
+            }
+            if windows.count == 2 {
+                let gapY = (windows[0].maxY + windows[1].minY) / 2.0
+                drawText("◆", at: CGPoint(x: leftEdgeX, y: gapY), angle: 0, font: smallFont, color: amberDim)
+                drawText("◆", at: CGPoint(x: rightEdgeX, y: gapY), angle: 0, font: smallFont, color: amberDim)
+            }
+
+        case .horizontalDual:
+            let topRailY: CGFloat = (windows.first?.minY ?? 136.0 * scale) * 0.52
+            let dualNums = ["01", "02"]
+            let dualCodes = ["01A", "02A"]
+            for (idx, rect) in windows.prefix(2).enumerated() {
+                drawText("▸ \(dualNums[idx])", at: CGPoint(x: rect.minX + 90.0 * scale, y: topRailY), angle: 0, font: numFont, color: amberColor)
+                drawText(dualCodes[idx], at: CGPoint(x: rect.maxX - 90.0 * scale, y: topRailY), angle: 0, font: smallFont, color: amberDim)
+            }
+            drawText(typography.primaryStamp, at: CGPoint(x: canvasSize.width * 0.5, y: topRailY), angle: 0, font: titleFont, color: amberColor)
+
         case .horizontalTri:
             // Horizontal film strip: amber stock markings along top rail & frame numbers above each gate
             let topRailY: CGFloat = (windows.first?.minY ?? 136.0 * scale) * 0.52
@@ -929,7 +975,7 @@ enum TriShotFilmFrameGenerator {
         }
 
         // Top registration sprocket ticks for portrait layouts
-        if layoutMode != .horizontalTri {
+        if layoutMode != .horizontalTri && layoutMode != .horizontalDual {
             ctx.saveGState()
             ctx.setFillColor(amberDim.cgColor)
             ctx.setShadow(offset: .zero, blur: 4.0 * scale, color: glowColor.cgColor)

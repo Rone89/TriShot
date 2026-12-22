@@ -1,0 +1,107 @@
+name: iOS Build & Settings Screenshot
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-screenshot:
+    name: Build iOS & Capture Settings Screenshot
+    runs-on: macos-26
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select iOS Simulator
+        id: sim
+        run: |
+          xcodebuild -version
+          UDID=$(python3 - <<'PY'
+          import json, subprocess, sys
+          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))
+          preferred = ["iPhone 17 Pro", "iPhone 17", "iPhone 16 Pro", "iPhone 16", "iPhone 15 Pro", "iPhone 15"]
+          ios_runtimes = sorted(
+              [k for k in data["devices"].keys() if "iOS" in k],
+              reverse=True
+          )
+          for rt in ios_runtimes:
+              devs = [d for d in data["devices"][rt] if d.get("isAvailable")]
+              for name in preferred:
+                  for d in devs:
+                      if d["name"] == name:
+                          print(d["udid"])
+                          sys.exit(0)
+              for d in devs:
+                  if "iPhone" in d["name"]:
+                      print(d["udid"])
+                      sys.exit(0)
+          sys.exit(1)
+          PY
+          )
+          echo "Selected Simulator UDID: $UDID"
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+
+      - name: Build TriShot for iOS Simulator
+        run: |
+          xcodebuild \
+            -project TriShot.xcodeproj \
+            -scheme TriShot \
+            -configuration Debug \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Boot Simulator & Capture Settings Page Screenshot
+        run: |
+          UDID="${{ steps.sim.outputs.udid }}"
+          APP_PATH="build/DerivedData/Build/Products/Debug-iphonesimulator/TriShot.app"
+
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+
+          # Clean status bar for crisp screenshot presentation
+          xcrun simctl status_bar "$UDID" override \
+            --time "9:41" \
+            --batteryState charged \
+            --batteryLevel 100 \
+            --wifiBars 3 \
+            --cellularBars 4 || true
+
+          xcrun simctl install "$UDID" "$APP_PATH"
+          xcrun simctl privacy "$UDID" grant location com.trishot.camera || true
+
+          mkdir -p screenshots
+
+          # Launch directly into Settings page to verify 1/2/3-cam controls
+          xcrun simctl launch "$UDID" com.trishot.camera -UITEST_OPEN_SETTINGS
+          sleep 5
+          xcrun simctl io "$UDID" screenshot screenshots/settings-page.png
+          ls -lh screenshots/settings-page.png
+
+          # Also capture home screen to verify camera-count toggle stays out of home page
+          xcrun simctl terminate "$UDID" com.trishot.camera || true
+          sleep 1
+          xcrun simctl launch "$UDID" com.trishot.camera
+          sleep 3
+          xcrun simctl io "$UDID" screenshot screenshots/home-page.png
+          ls -lh screenshots/home-page.png
+
+      - name: Upload Screenshots Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-settings-screenshot
+          path: screenshots/*.png
+          retention-days: 14
