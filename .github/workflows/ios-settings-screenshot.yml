@@ -17,7 +17,7 @@ permissions:
 jobs:
   build-and-screenshot:
     name: Build iOS & Capture Settings Screenshot
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 25
 
     steps:
@@ -31,7 +31,7 @@ jobs:
           UDID=$(python3 - <<'PY'
           import json, subprocess, sys
           data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))
-          preferred = ["iPhone 16 Pro", "iPhone 16", "iPhone 15 Pro", "iPhone 15", "iPhone 14"]
+          preferred = ["iPhone 17 Pro", "iPhone 17", "iPhone 16 Pro", "iPhone 16", "iPhone 15 Pro", "iPhone 15"]
           ios_runtimes = sorted(
               [k for k in data["devices"].keys() if "iOS" in k],
               reverse=True
