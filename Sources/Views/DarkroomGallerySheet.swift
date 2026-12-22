@@ -771,6 +771,7 @@ private struct DarkroomRecordDetailSheet: View {
     @State private var originalImage: UIImage? = nil
     @State private var isHoldingOriginal = false
     @State private var isLockedOriginal = false
+    @State private var zoomScale: CGFloat = 1.0
 
     // Video / Live Photo player
     @State private var player: AVPlayer? = nil
@@ -851,6 +852,7 @@ private struct DarkroomRecordDetailSheet: View {
             }
         }
         .preferredColorScheme(.dark)
+        .interactiveDismissDisabled(zoomScale > 1.02)
         .onAppear {
             lightHaptic.prepare()
             notifyHaptic.prepare()
@@ -986,25 +988,32 @@ private struct DarkroomRecordDetailSheet: View {
         } else {
             ZStack(alignment: .topLeading) {
                 if let displayImg = showingOriginal ? originalImage : fullImage {
-                    Image(uiImage: displayImg)
-                        .resizable()
-                        .scaledToFit()
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .shadow(color: .black.opacity(0.6), radius: 18, y: 8)
+                    ZoomablePhotoView(
+                        image: displayImg,
+                        livePlayer: canPlayLive ? player : nil,
+                        isPlayingLiveMotion: isPlayingLiveMotion,
+                        canPlayLive: canPlayLive,
+                        onLiveHoldChanged: { pressing in
+                            if pressing {
+                                if canPlayLive && !isPlayingLiveMotion {
+                                    startLiveMotionPlayback()
+                                }
+                            } else if isPlayingLiveMotion {
+                                stopLiveMotionPlayback()
+                            }
+                        },
+                        onZoomScaleChanged: { scale in
+                            zoomScale = scale
+                        }
+                    )
+                    .shadow(color: .black.opacity(0.6), radius: 18, y: 8)
                 } else {
                     ProgressView()
                         .tint(filmAmber)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
 
-                if canPlayLive, let activePlayer = player {
-                    DarkroomInlinePlayerView(player: activePlayer)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .opacity(isPlayingLiveMotion ? 1.0 : 0.0)
-                        .animation(.easeInOut(duration: 0.16), value: isPlayingLiveMotion)
-                        .allowsHitTesting(false)
-                }
-
-                // Top-left status badge (原色对比 / LIVE)
+                // Top status badges (left: 原色对比 / LIVE, right: zoom ratio pill)
                 HStack(spacing: 6) {
                     if showingOriginal {
                         HStack(spacing: 4) {
@@ -1031,12 +1040,26 @@ private struct DarkroomRecordDetailSheet: View {
                         .background(filmAmber, in: Capsule())
                         .shadow(color: .black.opacity(0.45), radius: 6, y: 2)
                     }
+
+                    Spacer()
+
+                    if zoomScale > 1.04 {
+                        Text(String(format: "%.1f× · 双击复原", zoomScale))
+                            .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 4.5)
+                            .background(Color.black.opacity(0.66), in: Capsule())
+                            .overlay(
+                                Capsule().strokeBorder(filmAmber.opacity(0.42), lineWidth: 0.7)
+                            )
+                            .shadow(color: .black.opacity(0.45), radius: 6, y: 2)
+                    }
                 }
                 .padding(10)
                 .allowsHitTesting(false)
             }
-            .contentShape(Rectangle())
-            .gesture(livePhotoHoldGesture)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 

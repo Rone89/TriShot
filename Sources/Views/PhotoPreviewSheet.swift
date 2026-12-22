@@ -349,6 +349,7 @@ struct PhotoPreviewSheet: View {
     @State private var isPlayingLiveMotion = false
     @State private var isPressingLive = false
     @State private var liveHoldWorkItem: DispatchWorkItem?
+    @State private var previewZoomScale: CGFloat = 1.0
 
     // Video playback & GIF conversion state
     @State private var isVideoPlaying = true
@@ -461,6 +462,7 @@ struct PhotoPreviewSheet: View {
             }
         }
         .preferredColorScheme(.dark)
+        .interactiveDismissDisabled(!isEditing && previewZoomScale > 1.02)
         .onAppear {
             lightHaptic.prepare()
             selectionHaptic.prepare()
@@ -796,41 +798,62 @@ struct PhotoPreviewSheet: View {
             .aspectRatio(CGFloat(max(1, item.pixelWidth)) / CGFloat(max(1, item.pixelHeight)), contentMode: .fit)
         } else {
             ZStack(alignment: .topLeading) {
-                Image(uiImage: item.fullImage)
-                    .resizable()
-                    .scaledToFit()
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .shadow(color: .black.opacity(0.6), radius: 18, y: 8)
-
-                if canPlayLivePreview, let activePlayer = player {
-                    InlinePlayerSurface(player: activePlayer)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .opacity(isPlayingLiveMotion ? 1.0 : 0.0)
-                        .animation(.easeInOut(duration: 0.16), value: isPlayingLiveMotion)
-                        .allowsHitTesting(false)
-                }
-
-                if item.isLivePhoto {
-                    HStack(spacing: 4.5) {
-                        Image(systemName: "livephoto")
-                            .font(.system(size: 11.5, weight: .bold))
-                        Text("LIVE")
-                            .font(.system(size: 11, weight: .bold, design: .monospaced))
+                ZoomablePhotoView(
+                    image: item.fullImage,
+                    livePlayer: canPlayLivePreview ? player : nil,
+                    isPlayingLiveMotion: isPlayingLiveMotion,
+                    canPlayLive: canPlayLivePreview,
+                    onLiveHoldChanged: { pressing in
+                        if pressing {
+                            if canPlayLivePreview && !isPlayingLiveMotion {
+                                startLiveMotionPlayback()
+                            }
+                        } else if isPlayingLiveMotion {
+                            stopLiveMotionPlayback()
+                        }
+                    },
+                    onZoomScaleChanged: { scale in
+                        previewZoomScale = scale
                     }
-                    .foregroundColor(.black)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 4.5)
-                    .background(filmAmber, in: Capsule())
-                    .shadow(color: .black.opacity(0.45), radius: 6, y: 2)
-                    .scaleEffect(isPlayingLiveMotion ? 1.06 : 1.0)
-                    .animation(.spring(response: 0.25, dampingFraction: 0.7), value: isPlayingLiveMotion)
-                    .padding(10)
-                    .allowsHitTesting(false)
+                )
+                .shadow(color: .black.opacity(0.6), radius: 18, y: 8)
+
+                HStack(spacing: 6) {
+                    if item.isLivePhoto {
+                        HStack(spacing: 4.5) {
+                            Image(systemName: "livephoto")
+                                .font(.system(size: 11.5, weight: .bold))
+                            Text("LIVE")
+                                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                        }
+                        .foregroundColor(.black)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4.5)
+                        .background(filmAmber, in: Capsule())
+                        .shadow(color: .black.opacity(0.45), radius: 6, y: 2)
+                        .scaleEffect(isPlayingLiveMotion ? 1.06 : 1.0)
+                        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: isPlayingLiveMotion)
+                    }
+
+                    Spacer()
+
+                    if previewZoomScale > 1.04 {
+                        Text(String(format: "%.1f× · 双击复原", previewZoomScale))
+                            .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 4.5)
+                            .background(Color.black.opacity(0.66), in: Capsule())
+                            .overlay(
+                                Capsule().strokeBorder(filmAmber.opacity(0.42), lineWidth: 0.7)
+                            )
+                            .shadow(color: .black.opacity(0.45), radius: 6, y: 2)
+                    }
                 }
+                .padding(10)
+                .allowsHitTesting(false)
             }
-            .aspectRatio(CGFloat(max(1, item.pixelWidth)) / CGFloat(max(1, item.pixelHeight)), contentMode: .fit)
-            .contentShape(Rectangle())
-            .gesture(livePhotoHoldGesture)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -1069,9 +1092,18 @@ struct PhotoPreviewSheet: View {
     }
 
     private func compositionToolsPanel(source: EditableTriShotSource) -> some View {
-        let availableLayouts: [LayoutMode] = (source.tier == .dualFrontBack)
-            ? [.dualFrontBack]
-            : [.verticalTri, .horizontalTri, .magazineSplit]
+        let availableLayouts: [LayoutMode] = {
+            if editState.layoutMode == .singleFrame {
+                return [.singleFrame]
+            }
+            if source.tier == .dualFrontBack || editState.layoutMode == .dualFrontBack {
+                return [.dualFrontBack]
+            }
+            if editState.layoutMode.isTwoSlotRearDual {
+                return [.verticalDual, .horizontalDual]
+            }
+            return [.verticalTri, .horizontalTri, .magazineSplit]
+        }()
 
         return VStack(spacing: 10) {
             // Live active-slot & order hint strip
@@ -1093,7 +1125,7 @@ struct PhotoPreviewSheet: View {
                     .lineLimit(1)
             }
 
-            // Lossless layout switcher for 3-lens shots
+            // Lossless layout switcher
             if availableLayouts.count > 1 {
                 HStack(spacing: 6) {
                     ForEach(availableLayouts) { mode in
@@ -1127,41 +1159,43 @@ struct PhotoPreviewSheet: View {
 
             // Flip order + Reset crop buttons
             HStack(spacing: 10) {
-                Button {
-                    lightHaptic.impactOccurred()
-                    editState.reversedSlotOrder.toggle()
-                    schedulePreviewRender(source: source)
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "arrow.up.arrow.down")
-                            .font(.system(size: 12.5, weight: .semibold))
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("翻转顺序")
+                if editState.layoutMode.supportsSlotReversal {
+                    Button {
+                        lightHaptic.impactOccurred()
+                        editState.reversedSlotOrder.toggle()
+                        schedulePreviewRender(source: source)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "arrow.up.arrow.down")
                                 .font(.system(size: 12.5, weight: .semibold))
-                            Text(editState.layoutMode.orderSummary(reversed: editState.reversedSlotOrder))
-                                .font(.system(size: 9.5, weight: .medium))
-                                .lineLimit(1)
-                                .opacity(0.78)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("翻转顺序")
+                                    .font(.system(size: 12.5, weight: .semibold))
+                                Text(editState.layoutMode.orderSummary(reversed: editState.reversedSlotOrder))
+                                    .font(.system(size: 9.5, weight: .medium))
+                                    .lineLimit(1)
+                                    .opacity(0.78)
+                            }
+                            Spacer(minLength: 0)
                         }
-                        Spacer(minLength: 0)
+                        .foregroundColor(editState.reversedSlotOrder ? .black : .white.opacity(0.92))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8.5)
+                        .frame(maxWidth: .infinity)
+                        .background(
+                            editState.reversedSlotOrder ? filmAmber : Color.white.opacity(0.09),
+                            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .strokeBorder(
+                                    editState.reversedSlotOrder ? filmAmber : Color.white.opacity(0.14),
+                                    lineWidth: 0.8
+                                )
+                        )
                     }
-                    .foregroundColor(editState.reversedSlotOrder ? .black : .white.opacity(0.92))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8.5)
-                    .frame(maxWidth: .infinity)
-                    .background(
-                        editState.reversedSlotOrder ? filmAmber : Color.white.opacity(0.09),
-                        in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .strokeBorder(
-                                editState.reversedSlotOrder ? filmAmber : Color.white.opacity(0.14),
-                                lineWidth: 0.8
-                            )
-                    )
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
 
                 let canResetCrop = !editState.cropAdjustments.isIdentity
                 Button {

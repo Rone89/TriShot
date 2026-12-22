@@ -38,6 +38,7 @@
 		AE7F6D9DB44DCAA96AAE2624 /* TriShotLivePhotoRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5354017A65839C35046CA825 /* TriShotLivePhotoRecorder.swift */; };
 		B128EF44EF7B04BED218FA76 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0C6AA56A868C6D6B08FFA587 /* UIKit.framework */; };
 		B1742E41352F0CC745ED2C70 /* TriShotViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEC69E073E4133BA06285637 /* TriShotViewModel.swift */; };
+		D4A8C9123F5E4B0A912C8E01 /* ZoomablePhotoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4A8C9123F5E4B0A912C8E02 /* ZoomablePhotoView.swift */; };
 		B19B9C5E11B597008974C842 /* DarkroomGallerySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 636EFC0CCAA0F14F8DA32A90 /* DarkroomGallerySheet.swift */; };
 		B9075E591348D906D07AEBBB /* TriShotShaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = 7260E6A93D1128BFF180D5E3 /* TriShotShaders.metal */; };
 		D06E0EE99E75A586722933B0 /* CoreVideo.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 60D241C177E8C1F953F4A086 /* CoreVideo.framework */; };
@@ -71,6 +72,7 @@
 		60D241C177E8C1F953F4A086 /* CoreVideo.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreVideo.framework; path = System/Library/Frameworks/CoreVideo.framework; sourceTree = SDKROOT; };
 		634DEC4B06D66EC42DC23B32 /* LocationMetadataService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationMetadataService.swift; sourceTree = "<group>"; };
 		636EFC0CCAA0F14F8DA32A90 /* DarkroomGallerySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarkroomGallerySheet.swift; sourceTree = "<group>"; };
+		D4A8C9123F5E4B0A912C8E02 /* ZoomablePhotoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZoomablePhotoView.swift; sourceTree = "<group>"; };
 		66AED10BE592220286E7042D /* HorizonLevelService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HorizonLevelService.swift; sourceTree = "<group>"; };
 		6A01D6732E0BFA0C00645862 /* TriShotRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TriShotRenderer.swift; sourceTree = "<group>"; };
 		6DCCBD6FD8D96F57F638D28D /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
@@ -153,6 +155,7 @@
 				E01135882507309E0A43004A /* FilmRollDevelopSheet.swift */,
 				A89F59DF9AC49A061D12FBB6 /* PhotoPreviewSheet.swift */,
 				2CA759FA5D36464D1E1AB430 /* TriShotMetalView.swift */,
+				D4A8C9123F5E4B0A912C8E02 /* ZoomablePhotoView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -340,6 +343,7 @@
 				A3EF35CFDEDB6A600C147E46 /* TriShotGIFExporter.swift in Sources */,
 				AE7F6D9DB44DCAA96AAE2624 /* TriShotLivePhotoRecorder.swift in Sources */,
 				A0D04AA07484A3FB497B6018 /* TriShotMetalView.swift in Sources */,
+				D4A8C9123F5E4B0A912C8E01 /* ZoomablePhotoView.swift in Sources */,
 				4D9BD0223FF0DBE708B376A6 /* TriShotModels.swift in Sources */,
 				48EDE8DE61FA15A869751273 /* TriShotRenderer.swift in Sources */,
 				B9075E591348D906D07AEBBB /* TriShotShaders.metal in Sources */,

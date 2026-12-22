@@ -66,6 +66,7 @@ final class TriShotFrameSynchronizer {
     /// Low-latency snapshot for 30fps live preview rendering.
     func latestPreviewFrames(
         tier: CaptureTier,
+        sessionProfile: CaptureSessionProfile = .tripleRear,
         dualHasUltraWide: Bool,
         dualHasTele: Bool,
         teleFallbackActive: Bool,
@@ -83,6 +84,7 @@ final class TriShotFrameSynchronizer {
         guard let wide = latestWide else { return nil }
         return buildFrameSet(
             tier: tier,
+            sessionProfile: sessionProfile,
             dualHasUltraWide: dualHasUltraWide,
             dualHasTele: dualHasTele,
             teleFallbackActive: teleFallbackActive,
@@ -100,6 +102,7 @@ final class TriShotFrameSynchronizer {
     /// Zero-shutter-lag capture returning the synchronized primary triplet alone.
     func captureSynchronizedFrames(
         tier: CaptureTier,
+        sessionProfile: CaptureSessionProfile = .tripleRear,
         dualHasUltraWide: Bool,
         dualHasTele: Bool,
         teleFallbackActive: Bool,
@@ -110,6 +113,7 @@ final class TriShotFrameSynchronizer {
     ) -> SynchronizedFrameSet? {
         captureSynchronizedBurst(
             tier: tier,
+            sessionProfile: sessionProfile,
             dualHasUltraWide: dualHasUltraWide,
             dualHasTele: dualHasTele,
             teleFallbackActive: teleFallbackActive,
@@ -124,6 +128,7 @@ final class TriShotFrameSynchronizer {
     /// adjacent frames (~100-130ms) per lens for anti-ghosting multi-frame temporal denoise.
     func captureSynchronizedBurst(
         tier: CaptureTier,
+        sessionProfile: CaptureSessionProfile = .tripleRear,
         dualHasUltraWide: Bool,
         dualHasTele: Bool,
         teleFallbackActive: Bool,
@@ -281,6 +286,7 @@ final class TriShotFrameSynchronizer {
 
         let primary = buildFrameSet(
             tier: effectiveTier,
+            sessionProfile: sessionProfile,
             dualHasUltraWide: effectiveDualUW,
             dualHasTele: effectiveDualTele,
             teleFallbackActive: effectiveTeleFallback,
@@ -294,18 +300,28 @@ final class TriShotFrameSynchronizer {
             deltaMs: deltaMs
         )
 
-        let wideNeighbors = extractNeighborSamples(from: wides, anchor: chosenWide)
+        let rawWideNeighbors = extractNeighborSamples(from: wides, anchor: chosenWide)
+        let isDualRearTeleMapped = (sessionProfile == .dualRear && effectiveTier == .dualCam && !effectiveDualUW && effectiveDualTele)
+        let wideNeighbors: [RawYUVFrameSample] = {
+            if isDualRearTeleMapped, let t = chosenTele {
+                return extractNeighborSamples(from: teles, anchor: t)
+            }
+            return rawWideNeighbors
+        }()
         let teleNeighbors: [RawYUVFrameSample] = {
             if let t = chosenTele, !primary.tele.isCroppedFallback {
                 return extractNeighborSamples(from: teles, anchor: t)
             }
-            return wideNeighbors
+            return rawWideNeighbors
         }()
         let ultraNeighbors: [RawYUVFrameSample] = {
+            if isDualRearTeleMapped {
+                return rawWideNeighbors
+            }
             if let u = chosenUltra, !primary.ultraWide.isCroppedFallback {
                 return extractNeighborSamples(from: ultras, anchor: u)
             }
-            return wideNeighbors
+            return rawWideNeighbors
         }()
 
         return SynchronizedBurstFrameSet(
@@ -362,6 +378,7 @@ final class TriShotFrameSynchronizer {
 
     private func buildFrameSet(
         tier: CaptureTier,
+        sessionProfile: CaptureSessionProfile,
         dualHasUltraWide: Bool,
         dualHasTele: Bool,
         teleFallbackActive: Bool,
@@ -487,6 +504,38 @@ final class TriShotFrameSynchronizer {
                     captureTime: now
                 )
             } else if dualHasTele, !teleFallbackActive, let t = teleCandidate {
+                if sessionProfile == .dualRear {
+                    // 2-slot rear dual layout reads `.wide` (slot 0) and `.ultraWide` (slot 1):
+                    // deliver native Telephoto + native Wide with zero digital crop.
+                    let teleNative = SlotFramePacket(
+                        pixelBuffer: t.pixelBuffer,
+                        pts: t.pts,
+                        isBT601: t.isBT601,
+                        zoomFactor: 1.0,
+                        exposureGain: gains.tele,
+                        colorBalance: colorBalances.tele,
+                        isCroppedFallback: false,
+                        iso: t.iso
+                    )
+                    let wideNative = SlotFramePacket(
+                        pixelBuffer: wideCandidate.pixelBuffer,
+                        pts: wideCandidate.pts,
+                        isBT601: wideCandidate.isBT601,
+                        zoomFactor: 1.0,
+                        exposureGain: gains.wide,
+                        colorBalance: colorBalances.wide,
+                        isCroppedFallback: false,
+                        iso: wideCandidate.iso
+                    )
+                    return SynchronizedFrameSet(
+                        tele: teleNative,
+                        wide: teleNative,
+                        ultraWide: wideNative,
+                        deltaMs: deltaMs,
+                        captureTime: now
+                    )
+                }
+
                 let telePacket = SlotFramePacket(
                     pixelBuffer: t.pixelBuffer,
                     pts: t.pts,
@@ -525,7 +574,11 @@ final class TriShotFrameSynchronizer {
                     captureTime: now
                 )
             } else {
-                return buildSingleCamFrameSet(wideCandidate: wideCandidate, now: now)
+                return buildSingleCamFrameSet(
+                    wideCandidate: wideCandidate,
+                    now: now,
+                    isDedicatedSingle: (sessionProfile == .singleRear)
+                )
             }
 
         case .dualFrontBack:
@@ -576,12 +629,40 @@ final class TriShotFrameSynchronizer {
             )
 
         case .singleCam:
-            return buildSingleCamFrameSet(wideCandidate: wideCandidate, now: now)
+            return buildSingleCamFrameSet(
+                wideCandidate: wideCandidate,
+                now: now,
+                isDedicatedSingle: (sessionProfile == .singleRear)
+            )
         }
     }
 
-    private func buildSingleCamFrameSet(wideCandidate: BufferedFrame, now: Date) -> SynchronizedFrameSet {
+    private func buildSingleCamFrameSet(
+        wideCandidate: BufferedFrame,
+        now: Date,
+        isDedicatedSingle: Bool
+    ) -> SynchronizedFrameSet {
         let neutral = SIMD3<Float>(1, 1, 1)
+        if isDedicatedSingle {
+            let nativeWide = SlotFramePacket(
+                pixelBuffer: wideCandidate.pixelBuffer,
+                pts: wideCandidate.pts,
+                isBT601: wideCandidate.isBT601,
+                zoomFactor: 1.0,
+                exposureGain: 1.0,
+                colorBalance: neutral,
+                isCroppedFallback: false,
+                iso: wideCandidate.iso
+            )
+            return SynchronizedFrameSet(
+                tele: nativeWide,
+                wide: nativeWide,
+                ultraWide: nativeWide,
+                deltaMs: 0,
+                captureTime: now
+            )
+        }
+
         let telePacket = SlotFramePacket(
             pixelBuffer: wideCandidate.pixelBuffer,
             pts: wideCandidate.pts,

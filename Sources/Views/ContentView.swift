@@ -14,6 +14,7 @@ struct ContentView: View {
     @State private var showPhotoPreview = false
     @State private var showDarkroomGallery = false
     @State private var showLUTFileImporter = false
+    @State private var showSettingsLUTImporter = false
     @State private var showSettingsDrawer = false
     @State private var showFilterIntensitySlider = false
     @State private var intensityAutoHideWorkItem: DispatchWorkItem?
@@ -49,6 +50,7 @@ struct ContentView: View {
 
     private var isVolumeShutterActive: Bool {
         scenePhase == .active &&
+        !showSettingsDrawer &&
         !showPhotoPreview &&
         !showDarkroomGallery &&
         !showLUTFileImporter &&
@@ -92,35 +94,16 @@ struct ContentView: View {
                     .padding(.horizontal, 20)
                     .padding(.bottom, 10)
             }
-
-            // Frosted-glass quick appearance & settings drawer (scrollable, cleanly grouped)
-            if showSettingsDrawer {
-                Color.black.opacity(0.36)
-                    .ignoresSafeArea()
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        dismissKeyboard()
-                        withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
-                            showSettingsDrawer = false
-                        }
-                    }
-                    .transition(.opacity)
-
-                GeometryReader { drawerGeo in
-                    VStack {
-                        settingsDrawerCard(maxHeight: drawerGeo.size.height * 0.74)
-                            .padding(.horizontal, 12)
-                            .padding(.top, 44)
-                        Spacer()
-                    }
-                }
-                .transition(.opacity.combined(with: .move(edge: .top)))
-            }
         }
         .preferredColorScheme(.dark)
         .statusBarHidden(false)
         .onAppear {
             viewModel.onAppear()
+            if ProcessInfo.processInfo.arguments.contains("-UITEST_OPEN_SETTINGS") && !showSettingsDrawer {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    showSettingsDrawer = true
+                }
+            }
         }
         .onDisappear {
             cancelPendingShutterHold()
@@ -170,6 +153,9 @@ struct ContentView: View {
                 videoRecPulseOn = false
             }
         }
+        .sheet(isPresented: $showSettingsDrawer) {
+            settingsSheetView
+        }
         .sheet(isPresented: $showPhotoPreview) {
             if let item = viewModel.latestPhoto {
                 PhotoPreviewSheet(
@@ -208,19 +194,6 @@ struct ContentView: View {
             case .failure(let error):
                 viewModel.showToast("选择文件失败：\(error.localizedDescription)", duration: 2.2)
             }
-        }
-        .alert("收藏当前胶片配方", isPresented: $showSaveRecipeAlert) {
-            TextField("输入配方名称（如 港风霓虹）", text: $newRecipeName)
-            Button("保存") {
-                let name = newRecipeName
-                newRecipeName = ""
-                viewModel.saveCurrentAsRecipe(name: name)
-            }
-            Button("取消", role: .cancel) {
-                newRecipeName = ""
-            }
-        } message: {
-            Text("将保存当前滤镜、浓淡、版式、边框、黑柔、漏光与印字设置。")
         }
         .confirmationDialog(
             "胶卷盲拍暗盒（\(viewModel.filmRollManager.counterText)）",
@@ -402,66 +375,223 @@ struct ContentView: View {
         }
         .buttonStyle(.plain)
         .disabled(viewModel.isRecordingVideo)
+        .accessibilityIdentifier("openSettingsButton")
     }
 
-    // MARK: - Scrollable Frosted-Glass Quick Settings Drawer (Cleanly Sectioned)
+    // MARK: - Dedicated Settings Page Sheet (Single / Dual / Triple Camera Mode + All Camera Settings)
 
-    private func settingsDrawerCard(maxHeight: CGFloat) -> some View {
-        ScrollView(.vertical, showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 14) {
-                // Section 1: My Recipes (我的配方)
-                recipesDrawerSection
+    private var settingsSheetView: some View {
+        ZStack {
+            bgDark.ignoresSafeArea()
 
-                Divider().overlay(Color.white.opacity(0.10))
+            VStack(spacing: 0) {
+                // Header bar matching DarkroomGallerySheet / PhotoPreviewSheet aesthetic
+                HStack {
+                    Button {
+                        dismissKeyboard()
+                        showSettingsDrawer = false
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(.white.opacity(0.9))
+                            .frame(width: 34, height: 34)
+                            .background(Color.white.opacity(0.10), in: Circle())
+                    }
+                    .buttonStyle(.plain)
 
-                // Section 1.5: Custom 3D LUTs (.cube)
-                customLUTDrawerSection
+                    Spacer()
 
-                Divider().overlay(Color.white.opacity(0.10))
+                    VStack(spacing: 2) {
+                        Text("拍摄设置")
+                            .font(.system(size: 15.5, weight: .bold))
+                            .foregroundColor(.white)
+                        Text("SETTINGS · \(viewModel.settings.cameraShootingMode.fullTitle)")
+                            .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                            .foregroundColor(filmAmber)
+                    }
 
-                // Section 2: Layout Mode (4 版式组合)
-                layoutModeDrawerSection
+                    Spacer()
 
-                Divider().overlay(Color.white.opacity(0.10))
+                    Button {
+                        dismissKeyboard()
+                        showSettingsDrawer = false
+                    } label: {
+                        Text("完成")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundColor(.black)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .background(filmAmber, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 14)
+                .padding(.bottom, 12)
 
-                // Section 3: Border Templates (5 边框风格)
-                frameStyleDrawerSection
+                Divider().overlay(Color.white.opacity(0.09))
 
-                Divider().overlay(Color.white.opacity(0.10))
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        // Section 1: Camera Shooting Mode (单摄 / 双摄 / 三摄)
+                        settingsSectionCard {
+                            cameraShootingModeDrawerSection
+                        }
 
-                // Section 4: Optical Texture (黑柔高光 + 胶片漏光)
-                opticalEffectsDrawerSection
+                        // Section 2: Layout Mode (adapts to selected camera mode)
+                        settingsSectionCard {
+                            layoutModeDrawerSection
+                        }
 
-                Divider().overlay(Color.white.opacity(0.10))
+                        // Section 3: Border Templates (5 边框风格)
+                        settingsSectionCard {
+                            frameStyleDrawerSection
+                        }
 
-                // Section 5: City Stamp & Cinema Subtitle (城市地点与电影字幕)
-                cityAndSubtitleDrawerSection
+                        // Section 4: Optical Texture (黑柔高光 + 胶片漏光)
+                        settingsSectionCard {
+                            opticalEffectsDrawerSection
+                        }
 
-                Divider().overlay(Color.white.opacity(0.10))
+                        // Section 5: Slot Order & Visual Assists
+                        settingsSectionCard {
+                            slotOrderAndAssistsDrawerSection
+                        }
 
-                // Section 6: Slot Order & Visual Assists
-                slotOrderAndAssistsDrawerSection
+                        // Section 6: City Stamp & Cinema Subtitle (城市地点与电影字幕)
+                        settingsSectionCard {
+                            cityAndSubtitleDrawerSection
+                        }
 
-                Divider().overlay(Color.white.opacity(0.10))
+                        // Section 7: My Recipes (我的配方)
+                        settingsSectionCard {
+                            recipesDrawerSection
+                        }
 
-                // Section 7: Blind Film Roll Mode (胶卷盲拍)
-                blindFilmRollDrawerSection
+                        // Section 8: Custom 3D LUTs (.cube)
+                        settingsSectionCard {
+                            customLUTDrawerSection
+                        }
 
-                Divider().overlay(Color.white.opacity(0.10))
+                        // Section 9: Blind Film Roll Mode (胶卷盲拍)
+                        settingsSectionCard {
+                            blindFilmRollDrawerSection
+                        }
 
-                // Section 8: Export Resolution
-                exportSizeDrawerSection
+                        // Section 10: Export Resolution
+                        settingsSectionCard {
+                            exportSizeDrawerSection
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.top, 14)
+                    .padding(.bottom, 28)
+                }
             }
-            .padding(14)
         }
-        .frame(maxHeight: maxHeight)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .background(Color.black.opacity(0.56), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.9)
-        )
-        .shadow(color: .black.opacity(0.55), radius: 22, y: 10)
+        .preferredColorScheme(.dark)
+        .alert("收藏当前胶片配方", isPresented: $showSaveRecipeAlert) {
+            TextField("输入配方名称（如 港风霓虹）", text: $newRecipeName)
+            Button("保存") {
+                let name = newRecipeName
+                newRecipeName = ""
+                viewModel.saveCurrentAsRecipe(name: name)
+            }
+            Button("取消", role: .cancel) {
+                newRecipeName = ""
+            }
+        } message: {
+            Text("将保存当前滤镜、浓淡、镜头版式、边框、黑柔、漏光与印字设置。")
+        }
+        .fileImporter(
+            isPresented: $showSettingsLUTImporter,
+            allowedContentTypes: cubeAllowedContentTypes,
+            allowsMultipleSelection: false
+        ) { result in
+            switch result {
+            case .success(let urls):
+                guard let url = urls.first else { return }
+                viewModel.importCustomCubeLUT(from: url)
+            case .failure(let error):
+                viewModel.showToast("选择文件失败：\(error.localizedDescription)", duration: 2.2)
+            }
+        }
+    }
+
+    private func settingsSectionCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        content()
+            .padding(13)
+            .background(Color.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.8)
+            )
+    }
+
+    // Section 1: Camera Shooting Mode (单摄 / 双摄 / 三摄)
+    private var cameraShootingModeDrawerSection: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                HStack(spacing: 5) {
+                    Image(systemName: "camera.aperture")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundColor(filmAmber)
+                    Text("拍摄镜头")
+                        .font(.system(size: 12.5, weight: .bold))
+                        .foregroundColor(.white.opacity(0.92))
+                }
+                Spacer()
+                Text(viewModel.settings.cameraShootingMode.fullTitle)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(filmAmber)
+            }
+
+            HStack(spacing: 8) {
+                ForEach(CameraShootingMode.allCases) { mode in
+                    let selected = (viewModel.settings.cameraShootingMode == mode)
+                    Button {
+                        withAnimation(.spring(response: 0.26, dampingFraction: 0.84)) {
+                            viewModel.selectCameraShootingMode(mode)
+                        }
+                    } label: {
+                        VStack(spacing: 5) {
+                            Image(systemName: mode.systemIcon)
+                                .font(.system(size: 15.5, weight: .semibold))
+                            Text(mode.shortTitle)
+                                .font(.system(size: 13, weight: selected ? .bold : .semibold))
+                            Text(mode.subtitle)
+                                .font(.system(size: 9.5, weight: .medium))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.78)
+                                .opacity(selected ? 0.78 : 0.56)
+                        }
+                        .foregroundColor(selected ? .black : .white.opacity(0.88))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .padding(.horizontal, 4)
+                        .background(
+                            selected ? filmAmber : Color.white.opacity(0.07),
+                            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .strokeBorder(
+                                    selected ? filmAmber : Color.white.opacity(0.11),
+                                    lineWidth: selected ? 1.1 : 0.8
+                                )
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(viewModel.isBusy)
+                    .accessibilityIdentifier("cameraMode_\(mode.rawValue)")
+                }
+            }
+
+            Text("单摄低功耗单画幅，双摄/三摄支持多镜头同步拍摄；机型镜头不足时将自动平滑补位。")
+                .font(.system(size: 10.5))
+                .foregroundColor(.white.opacity(0.46))
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     // Section 1: Personal Favorite Recipes
@@ -567,7 +697,7 @@ struct ContentView: View {
                     .foregroundColor(.white.opacity(0.68))
                 Spacer()
                 Button {
-                    showLUTFileImporter = true
+                    showSettingsLUTImporter = true
                 } label: {
                     HStack(spacing: 3.5) {
                         Image(systemName: "plus")
@@ -672,7 +802,7 @@ struct ContentView: View {
             }
 
             HStack(spacing: 6) {
-                ForEach(LayoutMode.allCases) { mode in
+                ForEach(viewModel.settings.cameraShootingMode.availableLayouts) { mode in
                     let selected = (viewModel.settings.layoutMode == mode)
                     Button {
                         withAnimation(.spring(response: 0.26, dampingFraction: 0.84)) {
@@ -905,24 +1035,42 @@ struct ContentView: View {
                     .lineLimit(1)
             }
 
-            HStack(spacing: 7) {
-                slotOrderOptionButton(
-                    title: "默认顺序",
-                    subtitle: viewModel.settings.layoutMode == .dualFrontBack ? "后置在上" : "近→中→远",
-                    isSelected: !viewModel.settings.reversedSlotOrder
-                ) {
-                    withAnimation(.spring(response: 0.24, dampingFraction: 0.82)) {
-                        viewModel.setReversedSlotOrder(false)
+            if viewModel.settings.layoutMode.supportsSlotReversal {
+                let defaultSub: String = {
+                    switch viewModel.settings.layoutMode {
+                    case .dualFrontBack: return "后置在上"
+                    case .verticalDual: return "主摄在上"
+                    case .horizontalDual: return "主摄在左"
+                    default: return "近→中→远"
                     }
-                }
+                }()
+                let reversedSub: String = {
+                    switch viewModel.settings.layoutMode {
+                    case .dualFrontBack: return "前置在上"
+                    case .verticalDual: return "副摄在上"
+                    case .horizontalDual: return "副摄在左"
+                    default: return "远→中→近"
+                    }
+                }()
+                HStack(spacing: 7) {
+                    slotOrderOptionButton(
+                        title: "默认顺序",
+                        subtitle: defaultSub,
+                        isSelected: !viewModel.settings.reversedSlotOrder
+                    ) {
+                        withAnimation(.spring(response: 0.24, dampingFraction: 0.82)) {
+                            viewModel.setReversedSlotOrder(false)
+                        }
+                    }
 
-                slotOrderOptionButton(
-                    title: "翻转顺序",
-                    subtitle: viewModel.settings.layoutMode == .dualFrontBack ? "前置在上" : "远→中→近",
-                    isSelected: viewModel.settings.reversedSlotOrder
-                ) {
-                    withAnimation(.spring(response: 0.24, dampingFraction: 0.82)) {
-                        viewModel.setReversedSlotOrder(true)
+                    slotOrderOptionButton(
+                        title: "翻转顺序",
+                        subtitle: reversedSub,
+                        isSelected: viewModel.settings.reversedSlotOrder
+                    ) {
+                        withAnimation(.spring(response: 0.24, dampingFraction: 0.82)) {
+                            viewModel.setReversedSlotOrder(true)
+                        }
                     }
                 }
             }
@@ -954,7 +1102,7 @@ struct ContentView: View {
                     subtitle: viewModel.settings.antiBlurFallbackEnabled ? "自动切主摄" : "默认真长焦",
                     icon: "scope",
                     isOn: viewModel.settings.antiBlurFallbackEnabled,
-                    disabled: viewModel.settings.captureMode == .highQuality || viewModel.settings.layoutMode.isDualFrontBack,
+                    disabled: viewModel.settings.captureMode == .highQuality || viewModel.settings.cameraShootingMode != .triple,
                     action: viewModel.toggleAntiBlurFallback
                 )
                 drawerToggleTile(
@@ -1821,7 +1969,7 @@ struct ContentView: View {
                     Circle()
                         .fill(statusDotColor)
                         .frame(width: 5.5, height: 5.5)
-                    Text(viewModel.status.tier.displayBadge)
+                    Text(viewModel.status.tier.displayBadge(for: viewModel.settings.cameraShootingMode))
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundColor(.white.opacity(0.75))
                     if viewModel.status.isThermalThrottled {

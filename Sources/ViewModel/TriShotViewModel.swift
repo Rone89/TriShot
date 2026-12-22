@@ -70,7 +70,7 @@ final class TriShotViewModel: ObservableObject {
         settingsLock.withLock { $0 = frozenInitial }
 
         captureEngine.antiBlurFallbackEnabled = frozenInitial.antiBlurFallbackEnabled
-        captureEngine.setDualFrontBackEnabled(frozenInitial.layoutMode.isDualFrontBack, completion: nil)
+        captureEngine.setSessionProfile(frozenInitial.layoutMode.sessionProfile, completion: nil)
         renderer.updateSettings(frozenInitial)
 
         recipeStore.objectWillChange
@@ -167,7 +167,9 @@ final class TriShotViewModel: ObservableObject {
         }
 
         refreshPhotoPermissionState()
-        locationService.start()
+        if !ProcessInfo.processInfo.arguments.contains("-UITEST_OPEN_SETTINGS") {
+            locationService.start()
+        }
         captureEngine.start()
         syncAudioAndLivePhotoState()
         syncHorizonLevelState()
@@ -318,28 +320,76 @@ final class TriShotViewModel: ObservableObject {
         showToast(settings.timerOption.toastTitle, duration: 1.4)
     }
 
-    // MARK: - Layout Mode, Film Preset, Black Mist, Light Leak, City, Subtitle & Recipes
+    // MARK: - Camera Shooting Mode (1/2/3-Cam), Layout Mode, Film Preset, Black Mist, Light Leak, City, Subtitle & Recipes
+
+    func selectCameraShootingMode(_ mode: CameraShootingMode, silent: Bool = false) {
+        guard settings.cameraShootingMode != mode else { return }
+        guard !isBusy else { return }
+
+        let prevProfile = settings.layoutMode.sessionProfile
+
+        selectionFeedback.selectionChanged()
+        selectionFeedback.prepare()
+        settings.cameraShootingMode = mode
+        mode.save()
+
+        if !mode.availableLayouts.contains(settings.layoutMode) {
+            settings.layoutMode = mode.defaultLayout
+            settings.layoutMode.save()
+        }
+
+        let nextProfile = settings.layoutMode.sessionProfile
+        refreshFocalStampText()
+        commitSettingsUpdate()
+
+        if prevProfile != nextProfile {
+            isAEAFLocked = false
+            exposureEV = 0.0
+            captureEngine.setSessionProfile(nextProfile) { [weak self] nativeSuccess in
+                guard let self else { return }
+                if !nativeSuccess {
+                    self.notifyFeedback.notificationOccurred(.warning)
+                    switch mode {
+                    case .dual:
+                        self.showToast("当前设备不支持双摄并发，已切换至裁切双画幅", duration: 2.3)
+                    case .triple:
+                        self.showToast("当前设备镜头不足三摄，已自动启用补位模式", duration: 2.3)
+                    case .single:
+                        if !silent {
+                            self.showToast("拍摄模式：\(mode.fullTitle)", duration: 1.6)
+                        }
+                    }
+                } else if !silent {
+                    self.showToast("拍摄模式：\(mode.fullTitle)", duration: 1.6)
+                }
+            }
+        } else if !silent {
+            showToast("拍摄模式：\(mode.fullTitle)", duration: 1.6)
+        }
+    }
 
     func selectLayoutMode(_ mode: LayoutMode, silent: Bool = false) {
         guard settings.layoutMode != mode else { return }
         guard !isBusy else { return }
 
-        let prevDualFrontBack = settings.layoutMode.isDualFrontBack
-        let nextDualFrontBack = mode.isDualFrontBack
+        let prevProfile = settings.layoutMode.sessionProfile
+        let nextProfile = mode.sessionProfile
 
         selectionFeedback.selectionChanged()
         selectionFeedback.prepare()
         settings.layoutMode = mode
+        settings.cameraShootingMode = mode.cameraShootingMode
         mode.save()
+        mode.cameraShootingMode.save()
         refreshFocalStampText()
         commitSettingsUpdate()
 
-        if prevDualFrontBack != nextDualFrontBack {
+        if prevProfile != nextProfile {
             isAEAFLocked = false
             exposureEV = 0.0
-            captureEngine.setDualFrontBackEnabled(nextDualFrontBack) { [weak self] nativeSuccess in
+            captureEngine.setSessionProfile(nextProfile) { [weak self] nativeSuccess in
                 guard let self else { return }
-                if nextDualFrontBack && !nativeSuccess {
+                if mode.isDualFrontBack && !nativeSuccess {
                     self.notifyFeedback.notificationOccurred(.warning)
                     self.showToast("当前设备不支持前后双摄并发，已回退单摄模式", duration: 2.5)
                 } else if !silent {
@@ -552,8 +602,8 @@ final class TriShotViewModel: ObservableObject {
         guard !isBusy else { return }
         selectionFeedback.selectionChanged()
 
-        let prevDual = settings.layoutMode.isDualFrontBack
-        let nextDual = recipe.layoutMode.isDualFrontBack
+        let prevProfile = settings.layoutMode.sessionProfile
+        let nextProfile = recipe.layoutMode.sessionProfile
 
         settings.filmPreset = recipe.filmPreset
         if let lutID = recipe.customLUTID, let lut = customLUTManager.selection(for: lutID) {
@@ -566,6 +616,7 @@ final class TriShotViewModel: ObservableObject {
         settings.filterIntensity = recipe.filterIntensity
         settings.frameStyle = recipe.frameStyle
         settings.layoutMode = recipe.layoutMode
+        settings.cameraShootingMode = recipe.layoutMode.cameraShootingMode
         settings.blackMistStrength = recipe.blackMistStrength
         settings.lightLeakEnabled = recipe.lightLeakEnabled
         settings.dateStampEnabled = recipe.dateStampEnabled
@@ -577,6 +628,7 @@ final class TriShotViewModel: ObservableObject {
         TriShotRenderSettings.saveFilterIntensity(recipe.filterIntensity)
         recipe.frameStyle.save()
         recipe.layoutMode.save()
+        recipe.layoutMode.cameraShootingMode.save()
         TriShotRenderSettings.saveBlackMistStrength(recipe.blackMistStrength)
         TriShotRenderSettings.saveLightLeakEnabled(recipe.lightLeakEnabled)
         TriShotRenderSettings.saveDateStampEnabled(recipe.dateStampEnabled)
@@ -587,12 +639,12 @@ final class TriShotViewModel: ObservableObject {
         refreshFocalStampText()
         commitSettingsUpdate()
 
-        if prevDual != nextDual {
+        if prevProfile != nextProfile {
             isAEAFLocked = false
             exposureEV = 0.0
-            captureEngine.setDualFrontBackEnabled(nextDual) { [weak self] nativeSuccess in
+            captureEngine.setSessionProfile(nextProfile) { [weak self] nativeSuccess in
                 guard let self else { return }
-                if nextDual && !nativeSuccess {
+                if recipe.layoutMode.isDualFrontBack && !nativeSuccess {
                     self.notifyFeedback.notificationOccurred(.warning)
                     self.showToast("已套用「\(recipe.name)」（当前设备不支持前后并发，已回退单摄）", duration: 2.4)
                 } else {
