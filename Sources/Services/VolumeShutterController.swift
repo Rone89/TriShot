@@ -63,10 +63,15 @@ final class VolumeShutterController: NSObject {
         let audioSession = AVAudioSession.sharedInstance()
         do {
             if prefersRecordingAudioCategory {
+                #if compiler(>=6.2)
+                let btOption: AVAudioSession.CategoryOptions = .allowBluetoothHFP
+                #else
+                let btOption: AVAudioSession.CategoryOptions = .allowBluetooth
+                #endif
                 try audioSession.setCategory(
                     .playAndRecord,
                     mode: .videoRecording,
-                    options: [.defaultToSpeaker, .allowBluetoothHFP, .mixWithOthers]
+                    options: [.defaultToSpeaker, btOption, .mixWithOthers]
                 )
             } else {
                 try audioSession.setCategory(.ambient, options: [.mixWithOthers])
